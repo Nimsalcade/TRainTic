@@ -159,6 +159,22 @@ b,strong,h1,h2,h3{font-weight:500}
 #selbar .sw,#selbar .swauto{min-width:0;width:var(--control-height-md);height:var(--control-height-md);padding:0;border-radius:50%;justify-content:center}
 #selbar .swauto[aria-checked="true"]{background:var(--accent-subtle);color:var(--accent-strong);box-shadow:inset 0 0 0 1px var(--accent)}
 @keyframes rise{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
+@keyframes riseL{from{opacity:0;transform:translate(-8px,-50%)}to{opacity:1;transform:translate(0,-50%)}}
+#selbar{transition:opacity var(--duration-fast) var(--ease-standard)}
+#stage.moving #selbar{opacity:0;pointer-events:none}
+#selbar.flip{bottom:auto;top:calc(var(--it,0px) + var(--space-3))}
+#stage.hasv #selbar.flip{bottom:auto}
+/* a phone on its side: the bar stands up in the margin beside the pitch, not over it */
+@media (orientation:landscape) and (max-height:560px){
+  #selbar:not(.pick):not(.wide){left:calc(var(--il,0px) + var(--space-2));right:auto;top:50%;bottom:auto;transform:translateY(-50%);flex-direction:column;gap:0;padding:2px;
+    max-width:none;max-height:calc(100% - var(--space-4));overflow-x:hidden;overflow-y:auto;animation-name:riseL}
+  #stage.hasv #selbar:not(.pick):not(.wide){bottom:auto}
+  #selbar:not(.pick):not(.wide).flip{left:auto;right:calc(var(--ir,0px) + var(--space-2));top:50%}
+  #selbar:not(.pick):not(.wide) button{min-width:52px;width:56px;height:46px;padding:0 2px;font-size:10px}
+  #selbar:not(.pick):not(.wide) button .ic{width:18px;height:18px}
+  #selbar:not(.pick):not(.wide) .gcount{padding:var(--space-1) 2px;font-size:11px;white-space:normal;text-align:center;width:56px}
+  #selbar:not(.pick):not(.wide) .dot{width:16px;height:16px}
+}
 .dot{width:16px;height:16px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px var(--border-strong);flex:none}
 .dot.img{background:var(--c) center/cover no-repeat}
 
@@ -407,6 +423,11 @@ video.expimg{aspect-ratio:auto;max-height:52vh;object-fit:contain;background:#00
 .btn.ghost{background:var(--surface-muted);color:var(--foreground)}
 .btn.danger{color:var(--danger)}
 .btnrow{display:flex;gap:var(--space-2);margin-top:var(--space-6)}
+.phrow{display:flex;align-items:center;gap:var(--space-2)}
+.phimg{width:52px;height:52px;border-radius:50%;object-fit:cover;flex:none;display:grid;place-items:center;background:var(--surface-muted);color:var(--text-muted)}
+.phimg .ic{width:24px;height:24px}
+.phrow .btn{padding:0 var(--space-4)}
+.phhint{margin:var(--space-2) 0 0;font-size:var(--text-xs);color:var(--text-secondary)}
 .btnrow .btn{flex:1}
 .note{color:var(--text-secondary);font-size:var(--text-sm);margin:var(--space-4) 0 0;max-width:65ch}
 .empty{padding:var(--space-6) 0 var(--space-2)}
@@ -493,6 +514,7 @@ textarea.json{width:100%;height:160px;font:400 var(--text-xs)/1.45 ui-monospace,
         <radialGradient id="vShadow"><stop offset="0" stop-color="#000" stop-opacity=".66"/><stop offset=".55" stop-color="#000" stop-opacity=".3"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>
         <radialGradient id="vSheen" cx=".36" cy=".22" r=".95"><stop offset="0" stop-color="#fff" stop-opacity=".42"/><stop offset=".4" stop-color="#fff" stop-opacity="0"/><stop offset=".78" stop-color="#000" stop-opacity=".05"/><stop offset="1" stop-color="#000" stop-opacity=".34"/></radialGradient>
         <!-- Ball: "Soccerball.svg", Wikimedia Commons, CC0 1.0 (via Openclipart). Seam width increased for small sizes. --><g id="ballArt"><g stroke="#000" stroke-width="80" stroke-linecap="round"> <circle fill="#fff" r="2376"/> <path fill="none" d="m-1643-1716 155 158m-550 2364c231 231 538 195 826 202m-524-2040c-491 351-610 1064-592 1060m1216-1008c-51 373 84 783 364 1220m-107-2289c157-157 466-267 873-329m-528 4112c-50 132-37 315-8 510m62-3883c282 32 792 74 1196 303m-404 2644c310 173 649 247 1060 180m-340-2008c-242 334-534 645-872 936m1109-2119c-111-207-296-375-499-534m1146 1281c100 3 197 44 290 141m-438 495c158 297 181 718 204 1140"/> </g> <path fill="#000" d="m-1624-1700c243-153 498-303 856-424 141 117 253 307 372 492-288 275-562 544-724 756-274-25-410-2-740-60 3-244 84-499 236-764zm2904-40c271 248 537 498 724 788-55 262-105 553-180 704-234-35-536-125-820-200-138-357-231-625-340-924 210-156 417-296 616-368zm-3273 3033a2376 2376 0 0 1-378-1392l59-7c54 342 124 674 311 928-36 179-2 323 51 458zm1197-1125c365 60 717 120 1060 180 106 333 120 667 156 1000-263 218-625 287-944 420-372-240-523-508-736-768 122-281 257-561 464-832zm3013 678a2376 2376 0 0 1-925 1147l-116-5c84-127 114-297 118-488 232-111 464-463 696-772 86 30 159 72 227 118zm-2287 1527a2376 2376 0 0 1-993-251c199 74 367 143 542 83 53 75 176 134 451 168z"/></g>
+        <clipPath id="phc" clipPathUnits="objectBoundingBox"><circle cx=".5" cy=".5" r=".5"/></clipPath>
         <g id="teamdefs"></g>
         <g id="dyn"></g>
       </defs>
@@ -710,7 +732,7 @@ const TEAMKEYS = [['a', 'Team A'], ['b', 'Team B'], ['gkA', 'Keeper A'], ['gkB',
 /* ---------- document ---------- */
 function blankDoc() {
   return { v: 1, id: uid(), meta: { title: '', duration: '', notes: '' }, theme: 'neon', view: 'full', overlay: 'none', orient: 'auto',
-    size: 1, cam: 40, stadium: false, labels: 'label', labelPos: 'in', onion: true, notesPanel: true, speed: 1, loop: false, drawAnim: 'draw', drawTime: 'first', playMode: 'auto', teams: { a: null, b: null, gkA: null, gkB: null }, teamImg: { a: null, b: null },
+    size: 1, cam: 40, stadium: false, labels: 'label', labelPos: 'in', onion: true, notesPanel: true, speed: 1, loop: false, drawAnim: 'draw', drawTime: 'first', playMode: 'auto', teams: { a: null, b: null, gkA: null, gkB: null }, teamImg: { a: null, b: null }, photos: {},
     form: { a: { key: '4-3-3', h: 0, w: 1 }, b: { key: '4-4-2', h: 0, w: 1 } }, media: {}, steps: [{ items: [] }], cur: 0 };
 }
 const LIBMAX = 150, MAXSTEPS = 250;
@@ -749,6 +771,9 @@ function normalizeDoc(o) {
   const tm = d.teams || {}; d.teams = {}; for (const [k] of TEAMKEYS) d.teams[k] = okColor(tm[k]);
   const ti = d.teamImg || {}; d.teamImg = {};
   for (const s of ['a', 'b']) { const v = ti[s]; d.teamImg[s] = v && typeof v.src === 'string' && v.src.length < 700000 && /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(v.src) ? { src: v.src, fit: v.fit === 'fit' ? 'fit' : 'fill', gk: v.gk !== false } : null; }
+  const ph = d.photos && typeof d.photos === 'object' ? d.photos : {}; d.photos = {};
+  const live = new Set(); for (const st of Array.isArray(d.steps) ? d.steps : []) for (const i of (st && Array.isArray(st.items) ? st.items : [])) if (i && i.type === 'player') live.add(i.id);
+  for (const [k, v] of Object.entries(ph)) if (/^[\w-]{1,24}$/.test(k) && live.has(k) && typeof v === 'string' && v.length < 160000 && /^data:image\/(jpeg|webp|png);base64,[A-Za-z0-9+/=]+$/.test(v) && Object.keys(d.photos).length < 80) d.photos[k] = v;
   d.form = { a: Object.assign({}, b.form.a, d.form && d.form.a), b: Object.assign({}, b.form.b, d.form && d.form.b) };
   for (const s of ['a', 'b']) { if (!FORMS[d.form[s].key]) d.form[s].key = b.form[s].key; d.form[s].h = clamp(+d.form[s].h || 0, -15, 30); d.form[s].w = clamp(+d.form[s].w || 1, .6, 1.15); }
   if (!THEMES[d.theme]) d.theme = 'neon';
@@ -1065,7 +1090,7 @@ function panBy(dx, dy) {
 const ptrs = new Map(); let pinch = null;
 function startPinch() {
   if (drag) {
-    const d = drag; drag = null; if (d.lp) clearTimeout(d.lp); marquee = null;
+    const d = drag; drag = null; stage.classList.remove('moving'); if (d.lp) clearTimeout(d.lp); marquee = null;
     if (d.added) undo(); else if (d.moved || d.kind === 'create' || (d.kind === 'erase' && d.n)) restoreSnap(lastSnap); else renderAll();
   }
   flushViewCommit();
@@ -1436,6 +1461,20 @@ function renderTeamDefs() {
   }
   if (s !== lastTeamDefs) { lastTeamDefs = s; $('#teamdefs').innerHTML = s; }
 }
+// A headshot on a token: the face fills the disc, the team colour rings it, the number sits on a small badge.
+const photoOf = it => it && it.type === 'player' && doc.photos && doc.photos[it.id] || null;
+function photoDisc(it, r, c, src) {
+  const k = r * .87;
+  return `<circle r="${f(r)}" fill="${c}"/><circle r="${f(k)}" fill="#20242A"/><image href="${src}" x="${f(-k)}" y="${f(-k)}" width="${f(k * 2)}" height="${f(k * 2)}" preserveAspectRatio="xMidYMid slice" clip-path="url(#phc)"/>`
+    + `<circle r="${f(r * .935)}" fill="none" stroke="${c}" stroke-width="${f(r * .14)}"/><circle r="${f(r)}" fill="none" stroke="#000" stroke-opacity=".4" stroke-width=".08"/>`;
+}
+function photoBadge(it, r, c) {
+  if (doc.labels === 'none') return '';
+  const t = doc.labels === 'num' ? (it.num != null ? String(it.num) : '') : (it.num != null ? String(it.num) : (it.label || ''));
+  if (!t) return '';
+  const br = r * (t.length > 2 ? .56 : .46), cx = r * .74, cy = r * .74, fs = br * (t.length > 2 ? .9 : t.length > 1 ? 1.05 : 1.25);
+  return `<circle cx="${f(cx)}" cy="${f(cy)}" r="${f(br)}" fill="${c}" stroke="#FFFFFF" stroke-width="${f(r * .07)}"/><text x="${f(cx)}" y="${f(cy + fs * .36)}" font-size="${f(fs)}" fill="${inkOn(c)}" ${TXT}>${esc(t)}</text>`;
+}
 // Stadium tokens: a kit disc standing on the grass, collar and crest printed on, number on the front, name above.
 function drawJersey(it) {
   const r = tokenR(), c = it.color || teamColor(it.team), ik = teamImgKey(it), ink = inkOn(c);
@@ -1448,6 +1487,9 @@ function drawJersey(it) {
   g += `<ellipse cy="${f(gy)}" rx="${f(r * (lift ? 1.22 : 1.05))}" ry="${f(r * (lift ? .42 : .36))}" fill="url(#vShadow)"/>`;
   g += `<g transform="translate(0 ${f(-up)})">`;
   g += `<circle cy="${f(r * .16)}" r="${f(r)}" fill="${darken(c, .58)}"/>`;
+  const ph = photoOf(it);
+  if (ph) { g += photoDisc(it, r, c, ph) + photoBadge(it, r, c) + '</g>'; }
+  else {
   g += `<circle r="${f(r)}" fill="${ik ? `url(#ti_${ik})` : c}"/>`;
   if (!ik) {
     g += `<path d="M${f(-r * .36)} ${f(-r * .88)}Q${f(-r * .5)} ${f(-r * .3)} ${f(-r * .93)} ${f(-r * .2)}M${f(r * .36)} ${f(-r * .88)}Q${f(r * .5)} ${f(-r * .3)} ${f(r * .93)} ${f(-r * .2)}" fill="none" stroke="${ink}" stroke-opacity=".22" stroke-width="${f(r * .06)}"/>`;
@@ -1459,6 +1501,7 @@ function drawJersey(it) {
   g += `<circle r="${f(r)}" fill="none" stroke="#000" stroke-opacity=".45" stroke-width=".09"/>`;
   if (numTxt) { const fs = r * (numTxt.length > 1 ? .8 : .96); g += `<text y="${f(r * .14 + fs * .36)}" font-size="${f(fs)}" fill="${ink}" ${VTXT}>${esc(numTxt)}</text>`; }
   g += '</g>';
+  }
   if (above) {
     const fs = Math.max(1.05, r * .9), under = doc.labelPos === 'under', y = under ? r * 1.32 + fs * .9 : -r - up - fs * .36;
     g += `<text y="${f(y)}" font-size="${f(fs)}" fill="#FFFFFF" ${VTXT} letter-spacing="${f(fs * .04)}" paint-order="stroke" stroke="#000" stroke-opacity=".72" stroke-width="${f(fs * .24)}" stroke-linejoin="round">${esc(above.toUpperCase())}</text>`;
@@ -1485,8 +1528,11 @@ function drawPlayer(it, defs) {
   const lab = under || ik ? '' : full;
   let g = `<circle r="${f(Math.max(r * 1.6, 3))}" fill="transparent"/>`;
   if (it.hl) g += `<circle r="${f(r * 2)}" fill="#FFE14D" opacity=".26"/><circle r="${f(r * 2)}" fill="none" stroke="#FFE14D" stroke-width=".16" opacity=".85"/>`;
-  const lift = isLifted(it.id);
-  if (ik) {
+  const lift = isLifted(it.id), ph = photoOf(it);
+  if (ph) {
+    if (lift) g += liftShadow(r);
+    g += photoDisc(it, r, c, ph) + (under ? '' : photoBadge(it, r, c));
+  } else if (ik) {
     if (lift) g += liftShadow(r);
     g += `<circle r="${f(r)}" fill="url(#ti_${ik})"/>`;
     g += `<circle r="${f(r * .935)}" fill="none" stroke="${c}" stroke-width="${f(r * .13)}"/>`;
@@ -1508,7 +1554,7 @@ function drawPlayer(it, defs) {
   const pill = (txt, big) => {
     const fs = r * (big ? .72 : .62), s = txt, w = measure(s, fs) + fs * .9, h = fs * 1.4;
     let bgc = 'rgba(0,0,0,.62)', fg = '#FFFFFF';
-    if (style === 'flat' && !ik) { bgc = c; fg = inkOn(c); }
+    if (style === 'flat' && !ik && !ph) { bgc = c; fg = inkOn(c); }
     if (style === 'chalk') { bgc = 'none'; fg = c; }
     g += `<rect x="${f(-w / 2)}" y="${f(ty)}" width="${f(w)}" height="${f(h)}" rx=".22" fill="${bgc}"/><text y="${f(ty + h * .74)}" font-size="${f(fs)}" fill="${fg}" ${TXT}>${esc(s)}</text>`;
     ty += h + .2;
@@ -2266,7 +2312,7 @@ function duplicate(it) {
   else if (c.type === 'poly') c.pts = resolvePts(it, map).map(q => ({ x: q.x + 2.5, y: q.y + 2.5 }));
   else if (c.type === 'shadow') { const a = apexOf(it, map); c.from = null; c.x = a.x + 2.5; c.y = a.y + 2.5; }
   else { c.x += 2.5; c.y += 2.5; }
-  if (c.type === 'player') { c.si = undefined; delete c.si; }
+  if (c.type === 'player') { c.si = undefined; delete c.si; if (photoOf(it)) doc.photos[c.id] = photoOf(it); }
   delete c.tg;
   items().push(c); sel = c.id; commit();
 }
@@ -2397,6 +2443,7 @@ function onMove(e) {
   if (!drag || e.pointerId !== drag.pid) return;
   if (!drag.moved && Math.hypot(e.clientX - drag.sx, e.clientY - drag.sy) < 5) return;
   drag.moved = true;
+  if (drag.kind === 'move' || drag.kind === 'gmove' || drag.kind === 'handle') stage.classList.add('moving');
   if (drag.lp) { clearTimeout(drag.lp); drag.lp = null; }
   const p = toPitch(e), dx = p.x - drag.start.x, dy = p.y - drag.start.y;
   if (drag.kind === 'gmove') { for (const { id, o } of drag.origs) { const it = getItem(id); if (it) groupMoveItem(it, o, dx, dy); } scheduleRender(); return; }
@@ -2462,7 +2509,7 @@ function onUp(e) {
   ptrs.delete(e.pointerId);
   if (pinch) { if (ptrs.size < 2) endPinch(); return; }
   if (!drag || e.pointerId !== drag.pid) return;
-  const d = drag; drag = null;
+  const d = drag; drag = null; stage.classList.remove('moving');
   if (d.lp) clearTimeout(d.lp);
   try { itemSvg.releasePointerCapture(e.pointerId); } catch (_) {}
   if (d.lpDone) { renderAll(); return; }
@@ -2514,7 +2561,7 @@ function onCancel(e) {
   if (!drag || e.pointerId !== drag.pid) return;
   if (drag.lp) clearTimeout(drag.lp);
   if (drag.kind === 'create') removeRaw(drag.id); else if (drag.moved && drag.kind !== 'marquee') commit();
-  drag = null; marquee = null; renderAll();
+  drag = null; stage.classList.remove('moving'); marquee = null; renderAll();
 }
 itemSvg.addEventListener('pointerdown', onDown);
 itemSvg.addEventListener('pointermove', onMove);
@@ -2910,8 +2957,9 @@ function groupBar(bar) {
   const allHl = players.length && players.every(p => p.hl);
   const drawn = list.filter(isDrawn), oneGroup = drawn.length > 1 && drawn[0].tg && drawn.every(d => d.tg === drawn[0].tg);
   const tog = drawn.length > 1 ? (oneGroup ? btn('gapart', 'apart', 'Apart') : btn('gtog', 'together', 'Together')) : '';
+  bar.classList.remove('wide');
   setHTML(bar, `<span class="gcount">${list.length} selected</span>` + tog + (players.length ? btn('ghl', 'halo', allHl ? 'Unmark' : 'Mark') : '') + (colourable ? `<button data-act="color"><i class="dot" style="--c:${T().draw}"></i><span>Colour</span></button>` : '') + btn('gdup', 'copy', 'Copy') + btn('gdel', 'trash', 'Delete', 'danger') + btn('gclear', 'check', 'Done'));
-  bar.hidden = false;
+  bar.hidden = false; placeSelbar();
 }
 function updateSelbar() {
   const bar = $('#selbar');
@@ -2927,10 +2975,11 @@ function updateSelbar() {
   bar.setAttribute('aria-label', `Actions for ${noun}`);
   if (selMode === 'alpha' && DRAWING[it.type]) {
     const v = Math.round(alphaOf(it) * 100);
-    bar.classList.remove('pick');
+    bar.classList.remove('pick'); bar.classList.add('wide');
     setHTML(bar, `<label class="alpha">${icon('opacity')}<input type="range" min="10" max="100" step="5" value="${v}" data-alpha aria-label="Opacity"><output>${v}%</output></label>` + btn('back', 'check', 'Done'));
-    bar.hidden = false; return;
+    bar.hidden = false; placeSelbar(); return;
   }
+  bar.classList.remove('wide');
   if (selMode === 'color') { colorPicker(bar, 'setcolor', 'auto', it.color || null, `Colour for ${noun}`); return; }
   bar.classList.remove('pick');
   const t = T(); let b = [];
@@ -2946,8 +2995,24 @@ function updateSelbar() {
   }
   const mates = it.tg && isDrawn(it) ? items().filter(i => i.tg === it.tg).length : 0;
   if (mates > 1) { const k = b.findIndex(x => /data-act="(dup|del)"/.test(x)); b.splice(k, 0, btn('tgsel', 'together', `All ${mates}`), btn('apart1', 'apart', 'Apart')); }
-  setHTML(bar, b.join('')); bar.hidden = false;
+  setHTML(bar, b.join('')); bar.hidden = false; placeSelbar();
 }
+// The bar never sits on what it acts on: if the selection is under it, it moves to the other side.
+function placeSelbar() {
+  const bar = $('#selbar'); if (!bar || bar.hidden) return;
+  const ids = group.size > 1 ? [...group] : sel ? [sel] : [];
+  const hits = () => {
+    const br = bar.getBoundingClientRect(), pad = 10;
+    return ids.some(id => {
+      const el = itemSvg.querySelector(`#items [data-id="${id}"]`); if (!el) return false;
+      const r = el.getBoundingClientRect();
+      return r.right > br.left - pad && r.left < br.right + pad && r.bottom > br.top - pad && r.top < br.bottom + pad;
+    });
+  };
+  bar.classList.remove('flip');
+  if (ids.length && hits()) { bar.classList.add('flip'); if (hits()) bar.classList.remove('flip'); }
+}
+window.addEventListener('resize', () => requestAnimationFrame(placeSelbar));
 function duplicateGroup() {
   const map = mapNow(), ids = [...group].filter(id => getItem(id)), idmap = new Map(ids.map(id => [id, uid()])), out = [], D = 2.5, tgmap = new Map();
   for (const id of ids) {
@@ -3492,6 +3557,7 @@ const SHEETS = {
     <dt>Playback</dt><dd>The playback button beside + sets how slides play (through, or one tap per slide), the speed, looping and how drawings appear. In tap mode, tap the board or press Space, the right arrow or a presenter clicker for the next move; tap the left edge or press the left arrow to go back.</dd>
     <dt>Slide zoom</dt><dd>Pinch the board to zoom a slide, or use Ctrl or ⌘ with the scroll wheel. Tap the percentage to see the whole pitch again.</dd>
     <dt>Slide notes</dt><dd>Tap the current slide number to give the slide a title and notes, and to see every slide in order. Titles written as “Section — Slide” group slides into sections. On a large screen the notes sit beside the pitch; exported images include them.</dd>
+    <dt>Player photos</dt><dd>Select a player, Edit, Add photo. The headshot shows on that player in every slide, with the number on a badge. Copies keep the photo.</dd>
     <dt>Video and pictures</dt><dd>Board menu, Add video or picture puts a clip or a screenshot on a slide, and every tool draws on it. Players become markers: discs on the ground under the real players; join them with Link arrows or a Shape. On a video, play or scrub to a moment and draw. Once a slide has drawings, moving the video on offers Pause here, which adds the next pause point. Playing the slides plays the clip to each pause point, stops, and draws what you added. With footage on the board, + asks what comes next: the next pause point, the same frame again, or a tactic board. ← and → step one frame (Shift for a second), K plays and pauses. Clips and pictures stay on this device; a shared board file carries its pictures, and asks for the clip on the other device.</dd>
     <dt>Duplicate a slide</dt><dd>Open the slide, then tap the copy button beside its number (or press D, or use Duplicate slide in its notes). The copy has the same players, drawings, view, title and notes, and goes straight after the original; drag it anywhere in the strip. + is different: it adds the next slide, continuing from the one you are on.</dd>
     <dt>Slide order</dt><dd>Hold a slide number, then drag it left or right and let go. With a mouse, just drag it. With the keyboard, focus a slide and press Alt with an arrow key.</dd>
@@ -3514,6 +3580,8 @@ const SHEETS = {
     const it = getItem(id); if (!it) return ['Edit player', '<div class="empty"><p class="et">This player is no longer on the board</p><p class="ed">Undo brings it back.</p></div>'];
     return ['Edit player', `<div class="grid2"><label class="fld"><span>Position label</span><input data-pe="label" maxlength="4" value="${esc(it.label || '')}" placeholder="CB" data-autofocus></label><label class="fld"><span>Number</span><input data-pe="num" inputmode="numeric" maxlength="3" value="${it.num ?? ''}"></label></div>
       <label class="fld"><span>Name tag</span><input data-pe="name" maxlength="18" value="${esc(it.name || '')}" placeholder="Optional"></label>
+      <h3>Photo</h3><div class="phrow">${photoOf(it) ? `<img class="phimg" src="${photoOf(it)}" alt="Player photo">` : `<span class="phimg">${icon('player')}</span>`}<button class="btn ghost" data-pphoto="1">${photoOf(it) ? 'Change' : 'Add photo'}</button>${photoOf(it) ? '<button class="btn ghost danger" data-pphotodel="1">Remove</button>' : ''}</div>
+      <p class="phhint">A headshot shows on this player in every slide. The number moves to a badge.</p>
       <h3>Side</h3>${seg('team', TEAMKEYS, it.team, 'data-pteam', 'Side')}
       <h3>Highlight</h3>${seg('hl', [[true, 'Marked'], [false, 'Not marked']], !!it.hl, 'data-phl', 'Highlight')}
       <div class="btnrow"><button class="btn ghost danger" data-go="delsel">Delete player</button><button class="btn" data-go="close">Done</button></div>`];
@@ -3607,6 +3675,8 @@ $('#sheetBody').addEventListener('click', e => {
   if (ds.team) { doc.teams[ds.team] = ds.c || null; persist(); renderAll(); updateOpts(); renderSheet(); return; }
   if (ds.fside) { formSide = ds.val; renderSheet(); return; }
   if (ds.form) { doc.form[formSide].key = ds.form; applyFormation(formSide); persist(); renderAll(); renderSheet(); return; }
+  if (ds.pphoto) { imgSide = 'ph:' + sheetArg; $('#imgIn').click(); return; }
+  if (ds.pphotodel) { if (doc.photos) delete doc.photos[sheetArg]; commit(); persist(); renderAll(); renderSheet(); return; }
   if (ds.pteam) { const it = getItem(sheetArg); if (it) { it.team = ds.val; renderAll(); renderSheet(); } return; }
   if (ds.phl) { const it = getItem(sheetArg); if (it) { it.hl = ds.val === 'true'; renderAll(); renderSheet(); } return; }
   if (ds.tset) {
@@ -3716,6 +3786,20 @@ $('#sheetBody').addEventListener('change', e => {
 ['dragenter', 'dragover'].forEach(ev => $('#sheetBody').addEventListener(ev, e => { const z = e.target.closest && e.target.closest('.dropzone'); if (z) z.classList.add('over'); }));
 ['dragleave', 'drop'].forEach(ev => $('#sheetBody').addEventListener(ev, e => { const z = e.target.closest && e.target.closest('.dropzone'); if (z) z.classList.remove('over'); }));
 let imgSide = 'a';
+// Headshots: a square crop, a little above centre where the face usually is, kept small so a squad fits in storage.
+async function processHeadshot(file) {
+  const url = URL.createObjectURL(file);
+  try {
+    const img = new Image(); img.src = url; await img.decode();
+    const nw = img.naturalWidth || 160, nh = img.naturalHeight || 160, side = Math.min(nw, nh);
+    const sx = (nw - side) / 2, sy = nh > nw ? (nh - side) * .22 : 0, o = 160;
+    const cv = document.createElement('canvas'); cv.width = o; cv.height = o;
+    const cx = cv.getContext('2d'); cx.imageSmoothingQuality = 'high'; cx.drawImage(img, sx, sy, side, side, 0, 0, o, o);
+    let out = cv.toDataURL('image/webp', .82);
+    if (!out.startsWith('data:image/webp')) out = cv.toDataURL('image/jpeg', .84);
+    return out;
+  } finally { URL.revokeObjectURL(url); }
+}
 async function processImage(file) {
   const url = URL.createObjectURL(file);
   try {
@@ -3732,6 +3816,12 @@ async function processImage(file) {
 $('#imgIn').addEventListener('change', async e => {
   const file = e.target.files && e.target.files[0]; e.target.value = ''; if (!file) return;
   try {
+    if (imgSide.startsWith('ph:')) {
+      const id = imgSide.slice(3), src = await processHeadshot(file);
+      if (!getItem(id)) return;
+      (doc.photos = doc.photos || {})[id] = src; commit(); persist(); renderAll(); if (sheetKind === 'player') renderSheet();
+      toast('Photo added'); return;
+    }
     const src = await processImage(file);
     if (imgSide === 'brand') { brand.logo = src; saveBrand(); renderPitch(); if (sheetKind === 'branding') renderSheet(); toast('Logo added'); return; }
     doc.teamImg[imgSide] = { src, fit: 'fill', gk: true };
