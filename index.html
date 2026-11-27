@@ -673,6 +673,8 @@ const ICON = {
   cone: '<path d="M12 5 7 18h10z"/><path d="M9.3 12h5.4"/>',
   disc: '<circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2.4"/>',
   pole: '<circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1.3" fill="currentColor"/>',
+  hurdle: '<path d="M5 17V9h14v8"/><path d="M5 12h14"/>',
+  ring: '<circle cx="12" cy="12" r="7"/>',
   minigoal: '<path d="M7 7h8v10H7"/><path d="M9.5 7v10M12 7v10" stroke-width="1"/>',
   goal: '<path d="M4 8h12v8H4"/><path d="M7 8v8M10 8v8M13 8v8" stroke-width="1"/>',
   ladder: '<path d="M8.5 3v18M15.5 3v18M8.5 6.5h7M8.5 10.5h7M8.5 14.5h7M8.5 18.5h7"/>',
@@ -722,9 +724,9 @@ const FORMS = {
   '5v5 1-2-1': [GK, [22, 34, 'DF', 4], [34, 52, 'W', 7], [34, 16, 'W', 11], [46, 34, 'ST', 9]]
 };
 const RANK = { rect: 0, circle: 0, poly: 0, shadow: 0, arrow: 1, kit: 2, player: 3, ball: 4, text: 5 };
-const KITS = ['cone', 'disc', 'pole', 'minigoal', 'goal', 'ladder', 'mannequin', 'xmark'];
-const KITNAME = { ball: 'Ball', cone: 'Cone', disc: 'Marker', pole: 'Pole', minigoal: 'Mini goal', goal: 'Goal', ladder: 'Ladder', mannequin: 'Mannequin', xmark: 'Cross' };
-const ROTATABLE = ['minigoal', 'goal', 'ladder'];
+const KITS = ['cone', 'disc', 'pole', 'minigoal', 'goal', 'ladder', 'mannequin', 'hurdle', 'ring', 'xmark'];
+const KITNAME = { ball: 'Ball', cone: 'Cone', disc: 'Marker', pole: 'Pole', minigoal: 'Mini goal', goal: 'Goal', ladder: 'Ladder', mannequin: 'Mannequin', hurdle: 'Hurdle', ring: 'Ring', xmark: 'Cross' };
+const ROTATABLE = ['minigoal', 'goal', 'ladder', 'hurdle'];
 const ARROWS = [['pass', 'Pass'], ['run', 'Run'], ['dribble', 'Dribble'], ['line', 'Link'], ['measure', 'Measure']];
 const SHAPES = [['zone', 'Zone'], ['circle', 'Circle'], ['poly', 'Shape'], ['shadow', 'Cover shadow']];
 const TEAMKEYS = [['a', 'Team A'], ['b', 'Team B'], ['gkA', 'Keeper A'], ['gkB', 'Keeper B']];
@@ -732,10 +734,10 @@ const TEAMKEYS = [['a', 'Team A'], ['b', 'Team B'], ['gkA', 'Keeper A'], ['gkB',
 /* ---------- document ---------- */
 function blankDoc() {
   return { v: 1, id: uid(), meta: { title: '', duration: '', notes: '' }, theme: 'neon', view: 'full', overlay: 'none', orient: 'auto',
-    size: 1, cam: 40, stadium: false, labels: 'label', labelPos: 'in', onion: true, notesPanel: true, speed: 1, loop: false, drawAnim: 'draw', drawTime: 'first', playMode: 'auto', teams: { a: null, b: null, gkA: null, gkB: null }, teamImg: { a: null, b: null }, photos: {},
+    size: 1, cam: 40, stadium: false, marks: true, labels: 'label', labelPos: 'in', onion: true, notesPanel: true, speed: 1, loop: false, drawAnim: 'draw', drawTime: 'first', playMode: 'auto', teams: { a: null, b: null, gkA: null, gkB: null }, teamImg: { a: null, b: null }, photos: {},
     form: { a: { key: '4-3-3', h: 0, w: 1 }, b: { key: '4-4-2', h: 0, w: 1 } }, media: {}, steps: [{ items: [] }], cur: 0 };
 }
-const LIBMAX = 150, MAXSTEPS = 250;
+const LIBMAX = 300, MAXSTEPS = 250;
 const NUMK = ['x', 'y', 'x1', 'y1', 'x2', 'y2', 'bend', 'w', 'h', 'r', 'ang', 'len', 'spread', 'rot', 'size', 'num', 'si', 'alpha'];
 function sanitizeItem(i) {
   if (!i || typeof i !== 'object' || RANK[i.type] == null) return null;
@@ -762,7 +764,7 @@ function sanitizeView(v) {
   if (!v || typeof v !== 'object') return null;
   const x = +v.x, y = +v.y, z = +v.z;
   if (![x, y, z].every(Number.isFinite)) return null;
-  return { x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, z: Math.round(Math.max(.7, Math.min(4, z)) * 1000) / 1000 };
+  return { x: Math.round(x * 100) / 100, y: Math.round(y * 100) / 100, z: Math.round(Math.max(.7, Math.min(8, z)) * 1000) / 1000 };
 }
 function normalizeDoc(o) {
   const d = Object.assign(blankDoc(), o && typeof o === 'object' ? o : {});
@@ -785,7 +787,8 @@ function normalizeDoc(o) {
   d.cam = clamp(Number.isFinite(+d.cam) ? +d.cam : 40, 0, 60);
   // Older boards turned the stadium on by picking its style; now it is a view any floor can use.
   d.stadium = o && typeof o.stadium === 'boolean' ? o.stadium : d.theme === 'venue';
-  d.size = clamp(+d.size || 1, .5, 2);
+  d.size = clamp(+d.size || 1, .2, 2);
+  d.marks = d.marks !== false;
   d.speed = [.5, 1, 2].includes(+d.speed) ? +d.speed : 1;
   d.onion = d.onion !== false; d.loop = !!d.loop;
   d.drawAnim = d.drawAnim === 'fade' ? 'fade' : 'draw';
@@ -894,7 +897,9 @@ const items = () => doc.steps[doc.cur].items;
 const getItem = id => items().find(i => i.id === id);
 const mapNow = () => new Map(items().map(i => [i.id, i]));
 const tokenR = () => 1.7 * doc.size * (PJ ? 1.12 : 1);
-const ballR = () => .62 + .28 * doc.size;
+// Below half size (small training grids) the ball and the drawings shrink with the players.
+const ballR = () => doc.size >= .5 ? .62 + .28 * doc.size : .76 * doc.size / .5 * .82;
+const drawK = () => doc.size >= .5 ? .75 + .25 * doc.size : .875 * Math.pow(doc.size / .5, 1.2);
 const teamColor = k => doc.teams[k] || T()[k];
 const crot = () => portrait && !PJ ? 90 : 0;
 const radiusOf = it => it.type === 'player' ? (it.spot ? .2 : tokenR()) : it.type === 'ball' ? ballR() : 1;
@@ -1023,7 +1028,7 @@ function circPts(cx, cy, r, a0 = 0, a1 = Math.PI * 2, n = 48) {
 }
 
 /* ---------- slide view: each slide frames its own part of the board ---------- */
-const ZMIN = .7, ZMAX = 4;
+const ZMIN = .7, ZMAX = 8;
 let baseVB = null, dispView = null, viewAnim = 0, viewT = 0;
 const toVB = (x, y) => PJ ? PJ.p(x, y) : portrait ? { x: y, y: W - x } : { x, y };
 const fromVB = (X, Y) => PJ ? PJ.inv(X, Y) : portrait ? { x: W - Y, y: X } : { x: X, y: Y };
@@ -1203,7 +1208,8 @@ function renderPitch() {
       bg = `<rect ${big} fill="#F2F3F3"/><rect x="0" y="13.84" width="${W}" height="11" fill="#E8EAEA"/><rect x="0" y="43.16" width="${W}" height="11" fill="#E8EAEA"/>`; break;
   }
   pdefs.innerHTML = defs;
-  pworld.innerHTML = bg + `<g${lf ? ` filter="url(#${lf})"` : ''}>${markings(L, t.lw)}</g>` + overlayMarkup(L, t.lw) + centreLogoFlat();
+  // A training ground with no lines on it: for drills marked out with their own cones and lines.
+  pworld.innerHTML = bg + (doc.marks === false ? '' : `<g${lf ? ` filter="url(#${lf})"` : ''}>${markings(L, t.lw)}</g>` + overlayMarkup(L, t.lw) + centreLogoFlat());
   stage.style.backgroundColor = t.bg;
 }
 
@@ -1573,7 +1579,7 @@ function drawBall(it) {
   const g = `<circle r="2.4" fill="transparent"/>${isLifted(it.id) ? liftShadow(r) : ''}<use href="#ballArt" transform="scale(${k.toFixed(6)})"/><circle r="${f(r)}" fill="none" stroke="#16181B" stroke-width="${f(r * .1)}"/>`;
   return `<g data-id="${it.id}" transform="${atT(it.x, it.y)}"${op(it)}>${g}</g>`;
 }
-function kitDefault(k) { const t = T(); return { cone: '#FF7A1A', disc: '#FFD23F', pole: '#F0435A', minigoal: t.dark ? '#FFFFFF' : '#1A1A1A', goal: t.dark ? '#FFFFFF' : '#1A1A1A', ladder: '#FFD23F', mannequin: '#FFB020', xmark: t.draw }[k] || t.draw; }
+function kitDefault(k) { const t = T(); return { cone: '#FF7A1A', disc: '#FFD23F', pole: '#F0435A', minigoal: t.dark ? '#FFFFFF' : '#1A1A1A', goal: t.dark ? '#FFFFFF' : '#1A1A1A', ladder: '#FFD23F', mannequin: '#FFB020', hurdle: '#FF7A1A', ring: '#3BA7FF', xmark: t.draw }[k] || t.draw; }
 function kitHit(k) { return { minigoal: 2.4, goal: 4.3, ladder: 3, mannequin: 2.5 }[k] || 1.8; }
 function drawKit(it) {
   const k = it.kind, c = it.color || kitDefault(k); let inner = '';
@@ -1585,11 +1591,15 @@ function drawKit(it) {
     case 'goal': inner = `<rect x="-2" y="-3.66" width="2" height="7.32" fill="url(#iNet)"/><path d="M-2 -3.66H0V3.66H-2" fill="none" stroke="${c}" stroke-width=".32" stroke-linejoin="round" stroke-linecap="round"/>`; break;
     case 'ladder': { let rr = ''; for (let y = -2.4; y <= 2.41; y += .6) rr += `M-.45 ${f(y)}H.45`; inner = `<path d="M-.45 -2.7V2.7M.45 -2.7V2.7${rr}" stroke="${c}" stroke-width=".16" fill="none"/>`; break; }
     case 'mannequin': inner = `<circle cy="-2.05" r=".42" fill="${c}"/><path d="M-.62 -1.5H.62L.42 .35H.18V1.7H-.18V.35H-.42Z" fill="${c}" stroke="${darken(c, .45)}" stroke-width=".08"/>`; break;
+    case 'hurdle': inner = `<path d="M0 -1.1V1.1" stroke="${c}" stroke-width=".26" stroke-linecap="round"/><path d="M-.35 -1.1H.35M-.35 1.1H.35" stroke="${darken(c, .4)}" stroke-width=".18" stroke-linecap="round"/>`; break;
+    case 'ring': inner = `<circle r=".85" fill="none" stroke="${c}" stroke-width=".2"/>`; break;
     case 'xmark': inner = `<path d="M-.8 -.8.8.8M.8 -.8-.8.8" stroke="${c}" stroke-width=".38" stroke-linecap="round"/>`; break;
   }
   const upright = k === 'cone' || k === 'mannequin';
   const rot = upright ? crot() : (it.rot || 0);
-  return `<g data-id="${it.id}" transform="${upright ? atT(it.x, it.y) : atT(it.x, it.y, it.rot || 0, false)}"${op(it)}><circle r="${kitHit(k)}" fill="transparent"/>${inner}</g>`;
+  // Kit can be drawn smaller or larger than life-size icons, so a 5 x 5 m grid keeps its cones in proportion.
+  const sc = it.size > 0 ? clamp(it.size, .2, 3) : 1, sz = sc !== 1 ? `<g transform="scale(${f(sc)})">${inner}</g>` : inner;
+  return `<g data-id="${it.id}" transform="${upright ? atT(it.x, it.y) : atT(it.x, it.y, it.rot || 0, false)}"${op(it)}><circle r="${f(kitHit(k) * Math.max(sc, .6))}" fill="transparent"/>${sz}</g>`;
 }
 function drawArrow(it, map) {
   const t = T(), st = it.style || 'pass', c = it.color || (st === 'run' ? (t.runc || t.draw) : t.draw);
@@ -1597,7 +1607,7 @@ function drawArrow(it, map) {
   const g = arrowGeom(it, map); if (g.len < .3) return '';
   const prog = it._prog != null ? Math.max(.02, it._prog) : 1;
   const { pts, L } = sample(g, st === 'dribble' ? .1 : .35, prog);
-  const k = .75 + .25 * doc.size, head = st !== 'line' && st !== 'measure' && L > 1.8 * k;
+  const k = drawK(), head = st !== 'line' && st !== 'measure' && L > 1.8 * k;
   const mid = bez(g, .5), km = PJ ? PJ.p(mid.x, mid.y).s : 1;
   const sw = .34 * k * km, HL = 1.45 * k, HW = 1.15 * k;
   let body = head ? trimEnd(pts, HL * .8) : pts;
@@ -2879,10 +2889,10 @@ function setTool(k) {
 }
 $('#dock').addEventListener('click', e => { const b = e.target.closest('[data-tool]'); if (b) setTool(b.dataset.tool); });
 
-const sizeSlider = cls => { const v = Math.round(doc.size * 100), inp = `<input type="range" min="50" max="200" step="5" value="${v}" data-size aria-label="Player and ball size">`;
+const sizeSlider = cls => { const v = Math.round(doc.size * 100), inp = `<input type="range" min="20" max="200" step="5" value="${v}" data-size aria-label="Player and ball size">`;
   return cls === 'rng' ? `<label class="rng"><span>Drag to fine-tune<output>${v}%</output></span>${inp}</label>` : `<label class="${cls}"><span>Size</span>${inp}<output>${v}%</output></label>`; };
 function setSizeLive(v) {
-  doc.size = clamp(v / 100, .5, 2);
+  doc.size = clamp(v / 100, .2, 2);
   document.querySelectorAll('[data-size]').forEach(i => { if (+i.value !== v) i.value = v; const o = i.parentNode.querySelector('output'); if (o) o.textContent = v + '%'; });
   document.querySelectorAll('[data-set="size"]').forEach(b => { const on = Math.abs(+b.dataset.val - doc.size) < .001; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; });
   document.querySelectorAll('.seg').forEach(fixRoving);
@@ -3474,6 +3484,7 @@ const SHEETS = {
     <h3>Pitch floor</h3><div class="themes" role="radiogroup" aria-label="Pitch floor" data-roving="select">${Object.entries(THEMES).map(([k, t]) => `<button class="th" ${radio(doc.theme === k)} data-set="theme" data-val="${k}"><span class="pv pv-${k}${doc.stadium ? ' tilt' : ''}" aria-hidden="true"></span>${t.name}</button>`).join('')}</div>
     <p class="note" style="margin-top:var(--space-2)">${doc.stadium ? 'Every floor works in the stadium. Lines, team colours and drawings follow the floor you pick.' : 'Switch the board view to Stadium to film any of these floors under the floodlights.'}</p>
     <h3>View</h3>${seg('view', [['full', 'Full pitch'], ['att', 'Attacking half'], ['def', 'Defending half']], doc.view, 'data-set', 'View')}${doc.view !== 'full' ? `<div class="seg" style="margin-top:var(--space-2)"><button class="chip" data-go="squeeze">${icon('squeeze')}<span>Squeeze every slide into this half</span></button></div>` : ''}
+    <h3>Pitch markings</h3>${seg('marks', [['true', 'Lines'], ['false', 'Plain grass']], String(doc.marks !== false), 'data-set', 'Pitch markings')}
     <h3>Guides</h3>${seg('overlay', [['none', 'None'], ['thirds', 'Thirds'], ['lanes', 'Five lanes'], ['zones', '18 zones'], ['pos', 'Positional grid']], doc.overlay, 'data-set', 'Guides')}
     <h3>Orientation</h3>${seg('orient', [['auto', 'Fit screen'], ['h', 'Landscape'], ['v', 'Portrait']], doc.orient, 'data-set', 'Orientation')}
     <h3>Player and ball size</h3>${sizeSlider('rng')}${seg('size', [[.6, 'Small'], [.8, 'Compact'], [1, 'Medium'], [1.3, 'Large'], [1.7, 'Huge']], doc.size, 'data-set', 'Player and ball size')}
@@ -3628,11 +3639,11 @@ function setSetting(k, v) {
     if (sheetKind) renderSheet(); updateSteps(); return;
   }
   if (k === 'size') v = parseFloat(v);
-  if (k === 'onion' || k === 'stadium' || k === 'loop') v = v === 'true';
+  if (k === 'onion' || k === 'stadium' || k === 'loop' || k === 'marks') v = v === 'true';
   if (k === 'speed') v = [.5, 1, 2].includes(+v) ? +v : 1;
   const wasSt = !!doc.stadium;
   doc[k] = v; persist();
-  if (['theme', 'view', 'orient', 'overlay', 'stadium'].includes(k)) { applyView(); renderPitch(); }
+  if (['theme', 'view', 'orient', 'overlay', 'stadium', 'marks'].includes(k)) { applyView(); renderPitch(); }
   if (k === 'stadium' && v && !wasSt) flyCamera();
   if ((k === 'playMode' || k === 'speed' || k === 'loop') && playing) stopPlay();
   // Preview the choice on the slide that's open.
@@ -3843,7 +3854,7 @@ function boardsIn(data) {
   if (Array.isArray(data)) data.forEach(o => take(o));
   else if (data && Array.isArray(data.boards)) data.boards.forEach(o => take(o));
   else take(data);
-  return out.slice(0, 80);
+  return out.slice(0, LIBMAX);
 }
 function importText(text, fname) {
   let data;
