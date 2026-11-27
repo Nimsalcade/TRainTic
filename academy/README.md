@@ -1,6 +1,6 @@
 # Academy training database
 
-114 training exercises, each animated as its own board for the 3-2-5 app. Built from the club's exercise workbook: positions are measured from each exercise diagram and mapped to the stated area in metres, and every board's notes carry the full description, objectives, equipment, players, area and time.
+114 training exercises, each animated as its own board for the 3-2-5 app. Built from the club's exercise workbook: positions are measured from each exercise diagram, and each drill keeps the diagram's spacing (players are drawn at the size they have on the sheet, so small grids are drawn larger on the pitch; the real dimensions are in the notes), and every board's notes carry the full description, objectives, equipment, players, area and time.
 
 Import with **Board menu → Import boards**. Import a single category, or `academy-all-114-exercises.json` for everything (the app's library holds up to 300 boards). Boards are named by their workbook code (R1, RP4, JPC8...) so they can be searched in Sessions.
 
