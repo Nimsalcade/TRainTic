@@ -2398,6 +2398,22 @@ function freeUnder(e, top) {
   }
   return null;
 }
+// Who a player is (label, number, name, side, colour) and what a piece of kit looks like are the same on every slide
+// the token appears on, so one edit updates them all. Where it stands, its mark and its opacity stay slide by slide.
+// The photo needs nothing here: it is stored once per player for the whole board.
+const SHARED = { player: ['label', 'num', 'name', 'team', 'color'], kit: ['color'] };
+const slidesWith = id => doc.steps.reduce((n, st) => n + (st.items.some(o => o.id === id) ? 1 : 0), 0);
+function shareIdentity(it) {
+  const keys = it && SHARED[it.type]; if (!keys) return 0;
+  let n = 0;
+  doc.steps.forEach((st, si) => {
+    for (const o of st.items) if (o.id === it.id && o !== it) {
+      for (const k of keys) { if (Object.prototype.hasOwnProperty.call(it, k) && it[k] != null) o[k] = it[k]; else delete o[k]; }
+      if (si !== doc.cur) n++;
+    }
+  });
+  return n;
+}
 // A lock holds on every slide, so an item can't be nudged on one slide and jump on the next.
 function setLocked(ids, on) {
   const s = new Set(ids);
@@ -3194,8 +3210,8 @@ function groupAction(b) {
     case 'gdel': { const n = list.length; list.forEach(i => removeRaw(i.id)); group.clear(); commit(); toast(`Deleted ${n} items`, { label: 'Undo', fn: undo }); break; }
     case 'gclear': group.clear(); selMode = null; break;
     case 'color': selMode = 'color'; break;
-    case 'gsetcolor': list.forEach(i => { if (i.type !== 'player' && i.type !== 'ball') i.color = b.dataset.c; }); commit(); break;
-    case 'gauto': list.forEach(i => { if (i.type !== 'player' && i.type !== 'ball') i.color = null; }); commit(); break;
+    case 'gsetcolor': list.forEach(i => { if (i.type !== 'player' && i.type !== 'ball') { i.color = b.dataset.c; shareIdentity(i); } }); commit(); break;
+    case 'gauto': list.forEach(i => { if (i.type !== 'player' && i.type !== 'ball') { i.color = null; shareIdentity(i); } }); commit(); break;
     case 'back': selMode = null; break;
   }
 }
@@ -3214,8 +3230,8 @@ $('#selbar').addEventListener('click', e => {
     case 'hatch': it.hatch = !it.hatch; commit(); break;
     case 'rot': it.rot = ((it.rot || 0) + 45) % 360; commit(); break;
     case 'color': selMode = 'color'; break;
-    case 'setcolor': it.color = b.dataset.c; commit(); break;
-    case 'auto': it.color = null; commit(); break;
+    case 'setcolor': it.color = b.dataset.c; shareIdentity(it); commit(); break;
+    case 'auto': it.color = null; shareIdentity(it); commit(); break;
     case 'alpha': selMode = 'alpha'; break;
     case 'level': it.rot = 0; commit(); break;
     case 'tgsel': setGroup(items().filter(i => i.tg === it.tg && !i.lk).map(i => i.id)); break;
@@ -3715,6 +3731,7 @@ const SHEETS = {
     <dt>Lock</dt><dd>Select an item, or several, and tap Lock (or press L). A small padlock marks it: taps, drags and box-selections pass straight through, on every slide, and it still plays. With Move, Lock set-up locks every cone, goal, zone and area line in one tap. Tap a locked item with nothing selected to unlock it, or use Unlock all.</dd>
     <dt>Several at once</dt><dd>Drag on empty grass to box-select, long-press to add or remove one, or Shift-click. The bar then sets colour, opacity and marking for all of them, and Align holds players level (Flat line), puts them in one lane (Same lane) or spaces them evenly (Even gaps).</dd>
     <dt>Player photos</dt><dd>Select a player, Edit, Add photo. The headshot shows on that player in every slide, with the number on a badge. Copies keep the photo.</dd>
+    <dt>Edit once, every slide</dt><dd>A player's label, number, name, side, colour and photo are the same on every slide it appears on, so changing them on one slide changes them on all. A cone or goal keeps one colour too. Position, Mark and opacity stay slide by slide. Copy makes a new player with its own details.</dd>
     <dt>Video and pictures</dt><dd>Board menu, Add video or picture puts a clip or a screenshot on a slide, and every tool draws on it. Players become markers: discs on the ground under the real players; join them with Link arrows or a Shape. On a video, play or scrub to a moment and draw. Once a slide has drawings, moving the video on offers Pause here, which adds the next pause point. Playing the slides plays the clip to each pause point, stops, and draws what you added. With footage on the board, + asks what comes next: the next pause point, the same frame again, or a tactic board. ← and → step one frame (Shift for a second), K plays and pauses. Clips and pictures stay on this device; a shared board file carries its pictures, and asks for the clip on the other device.</dd>
     <dt>Duplicate a slide</dt><dd>Open the slide, then tap the copy button beside its number (or press D, or use Duplicate slide in its notes). The copy has the same players, drawings, view, title and notes, and goes straight after the original; drag it anywhere in the strip. + is different: it adds the next slide, continuing from the one you are on.</dd>
     <dt>Slide order</dt><dd>Hold a slide number, then drag it left or right and let go. With a mouse, just drag it. With the keyboard, focus a slide and press Alt with an arrow key.</dd>
@@ -3740,7 +3757,8 @@ const SHEETS = {
       <h3>Photo</h3><div class="phrow">${photoOf(it) ? `<img class="phimg" src="${photoOf(it)}" alt="Player photo">` : `<span class="phimg">${icon('player')}</span>`}<button class="btn ghost" data-pphoto="1">${photoOf(it) ? 'Change' : 'Add photo'}</button>${photoOf(it) ? '<button class="btn ghost danger" data-pphotodel="1">Remove</button>' : ''}</div>
       <p class="phhint">A headshot shows on this player in every slide. The number moves to a badge.</p>
       <h3>Side</h3>${seg('team', TEAMKEYS, it.team, 'data-pteam', 'Side')}
-      <h3>Highlight</h3>${seg('hl', [[true, 'Marked'], [false, 'Not marked']], !!it.hl, 'data-phl', 'Highlight')}
+      <h3>Highlight on this slide</h3>${seg('hl', [[true, 'Marked'], [false, 'Not marked']], !!it.hl, 'data-phl', 'Highlight on this slide')}
+      ${slidesWith(it.id) > 1 ? `<p class="phhint">Label, number, name, photo and side change on all ${slidesWith(it.id)} slides this player is on.</p>` : ''}
       <div class="btnrow"><button class="btn ghost danger" data-go="delsel">Delete player</button><button class="btn" data-go="close">Done</button></div>`];
   },
   text: arg => {
@@ -3834,7 +3852,7 @@ $('#sheetBody').addEventListener('click', e => {
   if (ds.form) { doc.form[formSide].key = ds.form; applyFormation(formSide); persist(); renderAll(); renderSheet(); return; }
   if (ds.pphoto) { imgSide = 'ph:' + sheetArg; $('#imgIn').click(); return; }
   if (ds.pphotodel) { if (doc.photos) delete doc.photos[sheetArg]; commit(); persist(); renderAll(); renderSheet(); return; }
-  if (ds.pteam) { const it = getItem(sheetArg); if (it) { it.team = ds.val; renderAll(); renderSheet(); } return; }
+  if (ds.pteam) { const it = getItem(sheetArg); if (it) { it.team = ds.val; shareIdentity(it); renderAll(); renderSheet(); } return; }
   if (ds.phl) { const it = getItem(sheetArg); if (it) { it.hl = ds.val === 'true'; renderAll(); renderSheet(); } return; }
   if (ds.tset) {
     const o = sheetArg && sheetArg.id ? getItem(sheetArg.id) : textDraft; if (!o) return;
@@ -3928,7 +3946,7 @@ $('#sheetBody').addEventListener('input', e => {
   if (ds.sessq) { sessQ = el.value; const q = sessQ.trim().toLowerCase(); let shown = 0; document.querySelectorAll('#sheetBody .scard').forEach(c => { c.hidden = !!q && !c.dataset.name.includes(q); if (!c.hidden) shown++; }); const no = $('#sheetBody .sessnone'); if (no) no.hidden = shown > 0; return; }
   if (ds.sl) { const st = doc.steps[doc.cur]; const v = el.value.slice(0, ds.sl === 'note' ? 3000 : 100); if (v.trim()) st[ds.sl] = v; else delete st[ds.sl]; persist(); updateTop(); updateSteps(); return; }
   if (ds.meta) { doc.meta[ds.meta] = el.value; persist(); updateTop(); if (PJ && ds.meta === 'title') { clearTimeout(ledT); ledT = setTimeout(renderPitch, 250); } return; }
-  if (ds.pe) { const it = getItem(sheetArg); if (!it) return; if (ds.pe === 'num') { const n = parseInt(el.value, 10); it.num = isFinite(n) ? n : null; } else it[ds.pe] = el.value; renderItemsNow(); return; }
+  if (ds.pe) { const it = getItem(sheetArg); if (!it) return; if (ds.pe === 'num') { const n = parseInt(el.value, 10); it.num = isFinite(n) ? n : null; } else it[ds.pe] = el.value; shareIdentity(it); renderItemsNow(); return; }
   if (ds.te) { const it = sheetArg && sheetArg.id ? getItem(sheetArg.id) : null; if (it) { it.text = el.value; renderItemsNow(); } else if (textDraft) textDraft.text = el.value; return; }
   if (ds.fr) {
     const cfg = doc.form[formSide];
