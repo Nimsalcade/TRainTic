@@ -163,6 +163,10 @@ b,strong,h1,h2,h3{font-weight:500}
 #selbar{transition:opacity var(--duration-fast) var(--ease-standard)}
 #stage.moving #selbar{opacity:0;pointer-events:none}
 #selbar.flip{bottom:auto;top:calc(var(--it,0px) + var(--space-3))}
+/* when every action can't fit in one row, the bar takes a second row instead of hiding actions off the edge */
+#selbar.two{flex-wrap:wrap;justify-content:center;row-gap:2px;left:var(--space-3);right:var(--space-3);width:fit-content;max-width:none;margin:0 auto;transform:none;animation-name:riseT}
+@keyframes riseT{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
+#selbar.two .gcount{flex-basis:100%;text-align:center;padding:2px 0 0}
 #stage.hasv #selbar.flip{bottom:auto}
 /* a phone on its side: the bar stands up in the margin beside the pitch, not over it */
 @media (orientation:landscape) and (max-height:560px){
@@ -173,6 +177,8 @@ b,strong,h1,h2,h3{font-weight:500}
   #selbar:not(.pick):not(.wide) button{min-width:52px;width:56px;height:46px;padding:0 2px;font-size:10px}
   #selbar:not(.pick):not(.wide) button .ic{width:18px;height:18px}
   #selbar:not(.pick):not(.wide) .gcount{padding:var(--space-1) 2px;font-size:11px;white-space:normal;text-align:center;width:56px}
+  #selbar.two:not(.pick):not(.wide){display:grid;grid-template-columns:repeat(var(--cols,2),56px);grid-auto-rows:46px;gap:0}
+  #selbar.two:not(.pick):not(.wide) .gcount{grid-column:1/-1;width:auto;flex-basis:auto;align-self:center}
   #selbar:not(.pick):not(.wide) .dot{width:16px;height:16px}
 }
 .dot{width:16px;height:16px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px var(--border-strong);flex:none}
@@ -654,6 +660,12 @@ const ICON = {
   tune: '<path d="M4 7h9M17 7h3M4 17h3M11 17h9"/><circle cx="15" cy="7" r="2"/><circle cx="9" cy="17" r="2"/>',
   loop: '<path d="M17 3.5 20 6.5l-3 3"/><path d="M4 11.5v-1a4 4 0 0 1 4-4h12"/><path d="M7 20.5l-3-3 3-3"/><path d="M20 12.5v1a4 4 0 0 1-4 4H4"/>',
   check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+  flatline: '<path d="M12 3.5v17" stroke-dasharray="2 2.2"/><circle cx="12" cy="6.5" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="12" cy="17.5" r="2.1"/>',
+  lane: '<path d="M3.5 12h17" stroke-dasharray="2 2.2"/><circle cx="6.5" cy="12" r="2.1"/><circle cx="12" cy="12" r="2.1"/><circle cx="17.5" cy="12" r="2.1"/>',
+  spread: '<path d="M4 4v16M20 4v16"/><circle cx="9" cy="12" r="1.9"/><circle cx="15" cy="12" r="1.9"/><path d="M6.5 8h11" stroke-dasharray="1.6 1.8"/>',
+  align: '<path d="M4 4v16"/><rect x="7" y="6" width="11" height="4" rx="1.2"/><rect x="7" y="14" width="7" height="4" rx="1.2"/>',
+  lock: '<rect x="5" y="10.5" width="14" height="9.5" rx="2.2"/><path d="M8.3 10.5V8a3.7 3.7 0 0 1 7.4 0v2.5"/><path d="M12 14.2v2.2"/>',
+  unlock: '<rect x="5" y="10.5" width="14" height="9.5" rx="2.2"/><path d="M8.3 10.5V8a3.7 3.7 0 0 1 7.1-1.5"/><path d="M12 14.2v2.2"/>',
   expand: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
   collapse: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
   prev: '<path d="m15 6-6 6 6 6"/>',
@@ -753,6 +765,7 @@ function sanitizeItem(i) {
   if (i.hl) o.hl = true;
   if (i.spot && o.type === 'player') o.spot = true;
   if (i.hatch) o.hatch = true;
+  if (i.lk) o.lk = true;
   if (typeof i.tg === 'string' && /^[\w-]{1,24}$/.test(i.tg) && ['arrow', 'rect', 'circle', 'poly', 'shadow', 'text'].includes(o.type)) o.tg = i.tg;
   if (Array.isArray(i.pts)) o.pts = i.pts.slice(0, 40).map(p => ({ x: +p.x || 0, y: +p.y || 0, ...(typeof p.ref === 'string' && /^[\w-]{1,24}$/.test(p.ref) ? { ref: p.ref } : {}) }));
   if (o.type === 'player' && !o.team) o.team = 'a';
@@ -898,7 +911,10 @@ const getItem = id => items().find(i => i.id === id);
 const mapNow = () => new Map(items().map(i => [i.id, i]));
 const tokenR = () => 1.7 * doc.size * (PJ ? 1.12 : 1);
 // Below half size (small training grids) the ball and the drawings shrink with the players.
-const ballR = () => doc.size >= .5 ? .62 + .28 * doc.size : .76 * doc.size / .5 * .82;
+// The ball stays a little over half a token across at every token size, as a real ball is next to a player.
+const ballR = () => Math.min(doc.size >= .5 ? .62 + .28 * doc.size : .76 * doc.size / .5 * .82, tokenR() * .55);
+// Its touch target follows its size, so it no longer covers the player it sits beside.
+const ballHit = () => f(Math.max(ballR() * 1.9, Math.min(2.4, tokenR() * .9)));
 const drawK = () => doc.size >= .5 ? .75 + .25 * doc.size : .875 * Math.pow(doc.size / .5, 1.2);
 const teamColor = k => doc.teams[k] || T()[k];
 const crot = () => portrait && !PJ ? 90 : 0;
@@ -909,7 +925,8 @@ function labelFor(it) {
   return it.label || (it.num != null ? String(it.num) : '');
 }
 const DRAWING = { arrow: 1, rect: 1, circle: 1, poly: 1, shadow: 1, text: 1 };
-const alphaOf = it => DRAWING[it.type] && typeof it.alpha === 'number' ? clamp(it.alpha, .1, 1) : 1;
+// Every item can be faded: drawings, and players, ball or kit shown as a ghost or a later option.
+const alphaOf = it => it && typeof it.alpha === 'number' ? clamp(it.alpha, .1, 1) : 1;
 const op = it => { const o = alphaOf(it) * (it._op != null ? Math.max(0, it._op) : 1); return o < .999 ? ` opacity="${f(o)}"` : ''; };
 
 /* ---------- brand: your board's own name, logo and colour, saved on this device ---------- */
@@ -1573,10 +1590,10 @@ function drawBall(it) {
   const r = ballR(), k = r / 2376;
   if (PJ) {
     const up = isLifted(it.id) ? r * .9 : 0;
-    const g = `<circle r="2.4" fill="transparent"/><ellipse cy="${f(r * .82)}" rx="${f(r * 1.1)}" ry="${f(r * .38)}" fill="url(#vShadow)"/><g transform="translate(0 ${f(-up)})"><use href="#ballArt" transform="scale(${k.toFixed(6)})"/><circle r="${f(r)}" fill="url(#vSheen)"/><circle r="${f(r)}" fill="none" stroke="#16181B" stroke-width="${f(r * .1)}"/></g>`;
+    const g = `<circle r="${ballHit()}" fill="transparent"/><ellipse cy="${f(r * .82)}" rx="${f(r * 1.1)}" ry="${f(r * .38)}" fill="url(#vShadow)"/><g transform="translate(0 ${f(-up)})"><use href="#ballArt" transform="scale(${k.toFixed(6)})"/><circle r="${f(r)}" fill="url(#vSheen)"/><circle r="${f(r)}" fill="none" stroke="#16181B" stroke-width="${f(r * .1)}"/></g>`;
     return `<g data-id="${it.id}" transform="${atT(it.x, it.y)}"${op(it)}>${g}</g>`;
   }
-  const g = `<circle r="2.4" fill="transparent"/>${isLifted(it.id) ? liftShadow(r) : ''}<use href="#ballArt" transform="scale(${k.toFixed(6)})"/><circle r="${f(r)}" fill="none" stroke="#16181B" stroke-width="${f(r * .1)}"/>`;
+  const g = `<circle r="${ballHit()}" fill="transparent"/>${isLifted(it.id) ? liftShadow(r) : ''}<use href="#ballArt" transform="scale(${k.toFixed(6)})"/><circle r="${f(r)}" fill="none" stroke="#16181B" stroke-width="${f(r * .1)}"/>`;
   return `<g data-id="${it.id}" transform="${atT(it.x, it.y)}"${op(it)}>${g}</g>`;
 }
 function kitDefault(k) { const t = T(); return { cone: '#FF7A1A', disc: '#FFD23F', pole: '#F0435A', minigoal: t.dark ? '#FFFFFF' : '#1A1A1A', goal: t.dark ? '#FFFFFF' : '#1A1A1A', ladder: '#FFD23F', mannequin: '#FFB020', hurdle: '#FF7A1A', ring: '#3BA7FF', xmark: t.draw }[k] || t.draw; }
@@ -1757,8 +1774,32 @@ function handle(x, y, h, small) {
   const q = PP(x, y);
   return `<g data-h="${h}" transform="translate(${f(q.x)} ${f(q.y)})"><circle r="2.7" fill="transparent"/><circle r="${small ? .75 : .95}" fill="${small ? '#FFFFFF' : T().sel}" stroke="#10151C" stroke-width=".2"/></g>`;
 }
+// A small padlock on each locked item while editing. Never drawn in playback or exports.
+function lockBadges(map) {
+  if (focusMode) return '';
+  const tr = tokenR(), br = clamp(tr * .5, .32, 1.2), k = br * 2 / 24;
+  const glyph = `<circle r="${f(br)}" fill="rgba(14,18,24,.82)" stroke="#fff" stroke-opacity=".55" stroke-width="${f(br * .1)}"/><g transform="scale(${k.toFixed(4)}) translate(-12 -12.6)" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><rect x="6.6" y="11" width="10.8" height="8" rx="1.6" fill="#fff" stroke="none"/><path d="M9 11V8.6a3 3 0 0 1 6 0V11"/></g>`;
+  let s = '';
+  for (const it of map.values()) {
+    if (!it.lk) continue;
+    let x, y, ox = 0, oy = 0;
+    if (it.type === 'player') { x = it.x; y = it.y; ox = oy = (it.spot ? .2 : tr) * .74 + br * .35; }
+    else if (it.type === 'ball') { x = it.x; y = it.y; ox = oy = ballR() * .8 + br * .5; }
+    else if (it.type === 'kit') { const sc = it.size > 0 ? clamp(it.size, .2, 3) : 1; x = it.x; y = it.y; ox = oy = kitHit(it.kind) * sc * .5 + br * .3; }
+    else if (it.type === 'arrow') {
+      // Beside the line's middle, not on it, so it never sits on a cone placed at the midpoint.
+      const g = arrowGeom(it, map), m = bez(g, .5), a = bez(g, .45), c = bez(g, .55), dx = c.x - a.x, dy = c.y - a.y, L = Math.hypot(dx, dy) || 1;
+      x = m.x - dy / L * br * 1.6; y = m.y + dx / L * br * 1.6;
+    }
+    else if (it.type === 'text') { const b = textBox(it); x = it.x; y = it.y; ox = b.w / 2; oy = b.h / 2; }
+    else { const b = itemBBox(it, map); x = b.x2 - br * 1.4; y = b.y1 + br * 1.4; }
+    if (!isFinite(x) || !isFinite(y)) continue;
+    s += `<g transform="${atT(x, y)}" pointer-events="none" opacity=".92"><g transform="translate(${f(ox)} ${f(-oy)})">${glyph}</g></g>`;
+  }
+  return s;
+}
 function drawUI(map) {
-  const t = T(); let s = '';
+  const t = T(); let s = lockBadges(map);
   if (polyDraft) {
     const p = polyDraft.pts.map(q => resolvePt(q, map));
     s += `<path d="${gD(p)}" fill="none" stroke="${t.sel}" stroke-width=".25" stroke-dasharray=".6 .4" pointer-events="none"/>`;
@@ -2344,7 +2385,38 @@ function tokenAt(e, exclude, playersOnly) {
   }
   return null;
 }
-function anyAt(e) { const el = document.elementFromPoint(e.clientX, e.clientY); const g = el && el.closest && el.closest('#items [data-id]'); return g ? getItem(g.dataset.id) : null; }
+function anyAt(e) { const el = document.elementFromPoint(e.clientX, e.clientY); const g = el && el.closest && el.closest('#items [data-id]'); const it = g ? getItem(g.dataset.id) : null; return it && it.lk ? freeUnder(e, it) : it; }
+/* ---------- locks: a locked item stays on the board and plays, but taps, drags and selections pass through it ---------- */
+// The first unlocked item under the finger, looking through any locked ones on top.
+// A locked token only lets the press through to another token (a locked ball to the player beside it),
+// never to the zone or arrow it stands on, so a tap on it still reads as a tap on it.
+function freeUnder(e, top) {
+  const tokensOnly = top && TOKENISH[top.type];
+  for (const el of document.elementsFromPoint(e.clientX, e.clientY)) {
+    const g = el.closest && el.closest('#items [data-id]'); if (!g) continue;
+    const it = getItem(g.dataset.id); if (it && !it.lk && (!tokensOnly || TOKENISH[it.type])) return it;
+  }
+  return null;
+}
+// A lock holds on every slide, so an item can't be nudged on one slide and jump on the next.
+function setLocked(ids, on) {
+  const s = new Set(ids);
+  for (const st of doc.steps) for (const it of st.items) if (s.has(it.id)) { if (on) it.lk = true; else delete it.lk; }
+}
+function lockedIds() { const s = new Set(); for (const st of doc.steps) for (const it of st.items) if (it.lk) s.add(it.id); return [...s]; }
+// The set-up: kit, zones, and plain or measuring lines that mark out an area (not attached to a player).
+const LOCKSETUP = { kit: 1, rect: 1, circle: 1, poly: 1 };
+const isSetup = it => LOCKSETUP[it.type] || (it.type === 'arrow' && (it.style === 'line' || it.style === 'measure') && !it.from && !it.to);
+function setupIds(locked) { const s = new Set(); for (const st of doc.steps) for (const it of st.items) if (isSetup(it) && !!it.lk === locked) s.add(it.id); return [...s]; }
+function nounOf(it) {
+  const NOUN = { ball: 'Ball', arrow: 'Arrow', rect: 'Zone', circle: 'Circle', poly: 'Shape', shadow: 'Cover shadow', text: 'Text' };
+  return it.type === 'kit' ? KITNAME[it.kind] : it.type === 'player' ? `Player ${labelFor(it) || (it.num ?? '')}`.trim() : NOUN[it.type];
+}
+function lockNotice(id) {
+  const it = getItem(id); if (!it) return;
+  toast(`${nounOf(it)} is locked`, { label: 'Unlock', fn: () => { setLocked([id], false); group.clear(); sel = id; selMode = null; commit(); renderAll(); } });
+}
+const TOKENISH = { player: 1, ball: 1, kit: 1, text: 1 };
 function startMove(hit, base) {
   const map = mapNow();
   if (sel !== hit.id) selMode = null;
@@ -2356,7 +2428,7 @@ function startMove(hit, base) {
   updateSelbar(); renderItemsNow();
 }
 function setGroup(ids) {
-  group.clear(); ids.forEach(i => { if (getItem(i)) group.add(i); });
+  group.clear(); ids.forEach(i => { const it = getItem(i); if (it && !it.lk) group.add(i); });
   selMode = null;
   if (group.size === 1) { sel = [...group][0]; group.clear(); } else sel = null;
 }
@@ -2404,13 +2476,16 @@ function onDown(e) {
   if (offTime()) { nudgeVbar(); return; }
   const p = toPitch(e);
   const hEl = e.target.closest('[data-h]'), iEl = e.target.closest('#items [data-id]');
-  const hit = iEl ? getItem(iEl.dataset.id) : null;
+  let hit = iEl ? getItem(iEl.dataset.id) : null, lockHit = null;
+  // Arrows and shapes may still start from a locked player; everything else looks through locked items.
+  if (hit && hit.lk && tool !== 'arrow' && tool !== 'shape') { lockHit = hit; hit = freeUnder(e, hit); }
+  const hadSel = !!(sel || group.size);
   try { itemSvg.setPointerCapture(e.pointerId); } catch (_) {}
   const base = { pid: e.pointerId, start: p, moved: false, sx: e.clientX, sy: e.clientY };
   if (hEl && sel && getItem(sel)) { drag = { ...base, kind: 'handle', h: hEl.dataset.h, id: sel, orig: clone(getItem(sel)) }; return; }
   const multiKey = e.shiftKey || e.metaKey || e.ctrlKey;
   switch (tool) {
-    case 'erase': drag = { ...base, kind: 'erase', n: 0 }; if (hit) { removeRaw(hit.id); drag.n++; renderItemsNow(); } return;
+    case 'erase': drag = { ...base, kind: 'erase', n: 0, lockTap: !hit && lockHit ? lockHit.id : null }; if (hit) { removeRaw(hit.id); drag.n++; renderItemsNow(); } return;
     case 'move': case 'player': case 'kit':
       if (hit) {
         const prev = currentSelection();
@@ -2420,11 +2495,15 @@ function onDown(e) {
       }
       drag = { ...base, kind: 'none' };
       if (tool === 'move') {
+        // A tap on a locked item first clears the selection; with nothing selected it offers to unlock.
+        if (lockHit && !hadSel) drag.lockTap = lockHit.id;
         const keep = multiKey ? currentSelection() : [];
         sel = null; selMode = null; group.clear();
         drag.kind = 'marquee'; drag.keep = keep; marquee = { x1: p.x, y1: p.y, x2: p.x, y2: p.y };
         renderAll(); return;
       }
+      // A press on a locked token never drops a new one on top of it; inside a locked zone it places as usual.
+      if (lockHit && TOKENISH[lockHit.type]) { drag.lockTap = lockHit.id; sel = null; group.clear(); renderAll(); return; }
       drag.added = true;
       if (tool === 'player') addPlayer(p); else addKit(p);
       renderAll(); return;
@@ -2444,6 +2523,7 @@ function onDown(e) {
     }
     case 'text':
       if (hit && hit.type === 'text') { startMove(hit, base); drag.editOnTap = true; return; }
+      if (lockHit && lockHit.type === 'text') { drag = { ...base, kind: 'none', lockTap: lockHit.id }; return; }
       drag = { ...base, kind: 'none', textAt: p }; return;
   }
 }
@@ -2528,10 +2608,10 @@ function onUp(e) {
     const m = marquee; marquee = null;
     if (d.moved && m) {
       const x1 = Math.min(m.x1, m.x2), x2 = Math.max(m.x1, m.x2), y1 = Math.min(m.y1, m.y2), y2 = Math.max(m.y1, m.y2), map = mapNow();
-      const hits = items().filter(it => { const b = itemBBox(it, map), cx = (b.x1 + b.x2) / 2, cy = (b.y1 + b.y2) / 2; return cx >= x1 && cx <= x2 && cy >= y1 && cy <= y2; }).map(i => i.id);
+      const hits = items().filter(it => { if (it.lk) return false; const b = itemBBox(it, map), cx = (b.x1 + b.x2) / 2, cy = (b.y1 + b.y2) / 2; return cx >= x1 && cx <= x2 && cy >= y1 && cy <= y2; }).map(i => i.id);
       setGroup([...new Set([...(d.keep || []), ...hits])]);
       if (group.size > 1 && !groupHinted) { groupHinted = true; toast('Drag any selected item to move them together.'); }
-    }
+    } else if (d.lockTap) lockNotice(d.lockTap);
     renderAll(); return;
   }
   const it = d.id ? getItem(d.id) : null;
@@ -2561,7 +2641,8 @@ function onUp(e) {
       else if (lastTap.id === it.id && now - lastTap.t < 340) { lastTap = { id: null, t: 0 }; if (it.type === 'player') openSheet('player', it.id); else if (it.type === 'text') openSheet('text', { id: it.id }); }
       else lastTap = { id: it.id, t: now };
     }
-  } else if (d.kind === 'erase') { if (d.n) { commit(); toast(d.n === 1 ? 'Removed' : `Removed ${d.n} items`, { label: 'Undo', fn: undo }); } }
+  } else if (d.kind === 'erase') { if (d.n) { commit(); toast(d.n === 1 ? 'Removed' : `Removed ${d.n} items`, { label: 'Undo', fn: undo }); } else if (d.lockTap && !d.moved) lockNotice(d.lockTap); }
+  else if (d.kind === 'none' && d.lockTap && !d.moved) lockNotice(d.lockTap);
   else if (d.kind === 'none' && d.textAt && !d.moved) openSheet('text', { at: d.textAt });
   renderAll();
 }
@@ -2577,6 +2658,8 @@ itemSvg.addEventListener('pointerdown', onDown);
 itemSvg.addEventListener('pointermove', onMove);
 itemSvg.addEventListener('pointerup', onUp);
 itemSvg.addEventListener('pointercancel', onCancel);
+// If anything throws mid-gesture, the board lets go of the gesture instead of staying stuck in it.
+window.addEventListener('error', () => { try { if (drag) { if (drag.lp) clearTimeout(drag.lp); drag = null; marquee = null; stage.classList.remove('moving'); renderAll(); } } catch (_) {} });
 itemSvg.addEventListener('contextmenu', e => e.preventDefault());
 
 function polyTap(p, hit) {
@@ -2918,7 +3001,10 @@ function updateOpts() {
   switch (tool) {
     case 'move':
       if (lastBench.size) h = `<span class="hint">${lastBench.size} parked on the edge.</span>` + (doc.view !== 'full' ? `<button class="chip" data-squeeze="1">${icon('squeeze')}<span>Squeeze in</span></button>` : '') + `<button class="chip" data-view="full">${icon('pitch')}<span>Show full pitch</span></button>`;
-      else h = `<button class="chip" data-selall="1">${icon('select')}<span>Select all</span></button><span class="hint">Drag to move. Drag on empty grass to select several.</span>`;
+      else {
+        const nl = lockedIds().length, ns = setupIds(false).length;
+        h = `<button class="chip" data-selall="1">${icon('select')}<span>Select all</span></button>` + (ns ? `<button class="chip" data-locksetup="1">${icon('lock')}<span>Lock set-up</span></button>` : '') + (nl ? `<button class="chip" data-unlockall="1">${icon('unlock')}<span>Unlock all (${nl})</span></button>` : '') + `<span class="hint">Drag to move. Drag on empty grass to select several.</span>`;
+      }
       break;
     case 'player':
       h = set('Side', TEAMKEYS.map(([k, l]) => { const im = teamImgKey({ team: k }); return chip('player', k, l, null, im ? `<i class="dot img" style="--c:${teamColor(k)};background-image:url('${doc.teamImg[im].src}')"></i>` : `<i class="dot" style="--c:${teamColor(k)}"></i>`); }).join('')) + sep + `<button class="chip" data-open="formation">${icon('player')}<span>Set formation</span></button>` + sep + sizeSlider('szchip'); break;
@@ -2940,13 +3026,16 @@ $('#opts').addEventListener('click', e => {
   else if (b.dataset.toggle === 'hatch') { hatch = !hatch; updateOpts(); }
   else if (b.dataset.open) openSheet(b.dataset.open);
   else if (b.dataset.squeeze) squeezeIntoView();
-  else if (b.dataset.selall) { setGroup(items().map(i => i.id)); renderAll(); }
+  else if (b.dataset.selall) { setGroup(items().filter(i => !i.lk).map(i => i.id)); renderAll(); if (!group.size && !sel && items().length) toast('Everything on this slide is locked.'); }
+  else if (b.dataset.locksetup) { const ids = setupIds(false); setLocked(ids, true); sel = null; group.clear(); selMode = null; commit(); renderAll(); toast(`Set-up locked: ${ids.length} cones, goals, zones and area lines stay put while you move players.`, { label: 'Undo', fn: undo }); }
+  else if (b.dataset.unlockall) { const ids = lockedIds(); setLocked(ids, false); commit(); renderAll(); toast(`Unlocked ${ids.length} item${ids.length === 1 ? '' : 's'}`, { label: 'Undo', fn: undo }); }
   else if (b.dataset.view) setSetting('view', b.dataset.view);
   else if (b.dataset.poly === 'done') finishPoly();
   else if (b.dataset.poly === 'cancel') { polyDraft = null; updateOpts(); renderAll(); }
   else if (b.dataset.clear) {
     const all = b.dataset.clear === 'all', before = items().length;
-    doc.steps[doc.cur].items = all ? [] : items().filter(i => i.type === 'player' || i.type === 'ball' || i.type === 'kit');
+    // Locked items are kept: they are part of the set-up.
+    doc.steps[doc.cur].items = all ? items().filter(i => i.lk) : items().filter(i => i.lk || i.type === 'player' || i.type === 'ball' || i.type === 'kit');
     if (items().length !== before) { sel = null; commit(); renderAll(); toast(all ? 'Slide cleared' : 'Drawings cleared', { label: 'Undo', fn: undo }); }
   }
 });
@@ -2963,12 +3052,29 @@ function groupBar(bar) {
   bar.setAttribute('aria-label', `Actions for ${list.length} selected items`);
   if (selMode === 'color') { colorPicker(bar, 'gsetcolor', 'gauto', undefined, 'Colour for selected items'); return; }
   bar.classList.remove('pick');
+  const toks = list.filter(i => POINTY[i.type]);
+  if (selMode === 'alpha') {
+    const v = groupAlpha(list);
+    bar.classList.add('wide');
+    setHTML(bar, `<label class="alpha">${icon('opacity')}<input type="range" min="10" max="100" step="5" value="${v}" data-alpha aria-label="Opacity for ${list.length} items"><output>${v}%</output></label>` + btn('back', 'check', 'Done'));
+    bar.hidden = false; placeSelbar(); return;
+  }
+  if (selMode === 'align' && toks.length > 1) {
+    bar.classList.remove('wide');
+    setHTML(bar, btn('flatx', 'flatline', 'Flat line') + btn('samey', 'lane', 'Same lane') + (toks.length > 2 ? btn('spread', 'spread', 'Even gaps') : '') + btn('back', 'check', 'Done'));
+    bar.hidden = false; placeSelbar(); return;
+  }
   const players = list.filter(i => i.type === 'player'), colourable = list.some(i => i.type !== 'player' && i.type !== 'ball');
   const allHl = players.length && players.every(p => p.hl);
   const drawn = list.filter(isDrawn), oneGroup = drawn.length > 1 && drawn[0].tg && drawn.every(d => d.tg === drawn[0].tg);
   const tog = drawn.length > 1 ? (oneGroup ? btn('gapart', 'apart', 'Apart') : btn('gtog', 'together', 'Together')) : '';
   bar.classList.remove('wide');
-  setHTML(bar, `<span class="gcount">${list.length} selected</span>` + tog + (players.length ? btn('ghl', 'halo', allHl ? 'Unmark' : 'Mark') : '') + (colourable ? `<button data-act="color"><i class="dot" style="--c:${T().draw}"></i><span>Colour</span></button>` : '') + btn('gdup', 'copy', 'Copy') + btn('gdel', 'trash', 'Delete', 'danger') + btn('gclear', 'check', 'Done'));
+  const rot = list.some(i => i.type === 'kit' && ROTATABLE.includes(i.kind)), zones = list.filter(i => i.type === 'rect' || i.type === 'circle' || i.type === 'poly');
+  const bent = list.some(i => i.type === 'arrow' && i.bend), allHatch = zones.length && zones.every(z => z.hatch), av = groupAlpha(list);
+  setHTML(bar, `<span class="gcount">${list.length} selected</span>` + tog + (players.length ? btn('ghl', 'halo', allHl ? 'Unmark' : 'Mark') : '') + (colourable ? `<button data-act="color"><i class="dot" style="--c:${T().draw}"></i><span>Colour</span></button>` : '')
+    + `<button data-act="galpha" aria-label="Opacity ${av}%">${icon('opacity')}<span>${av}%</span></button>`
+    + (toks.length > 1 ? btn('galign', 'align', 'Align') : '') + (rot ? btn('grot', 'rotate', 'Rotate') : '') + (zones.length ? btn('ghatch', 'hatch', allHatch ? 'Solid' : 'Hatched') : '') + (bent ? btn('gstraight', 'straight', 'Straighten') : '')
+    + btn('gdup', 'copy', 'Copy') + btn('glock', 'lock', 'Lock') + btn('gdel', 'trash', 'Delete', 'danger') + btn('gclear', 'check', 'Done'));
   bar.hidden = false; placeSelbar();
 }
 function updateSelbar() {
@@ -2976,14 +3082,15 @@ function updateSelbar() {
   if (sel && group.size) group.clear();
   for (const id of [...group]) if (!getItem(id)) group.delete(id);
   if (group.size > 1 && !playing) { sel = null; groupBar(bar); return; }
-  const it = sel && getItem(sel);
+  let it = sel && getItem(sel);
+  if (it && it.lk) { sel = null; it = null; }
   if (!it || playing || drag && drag.kind === 'create') { bar.hidden = true; return; }
   const btn = (act, ic, label, cls = '') => `<button data-act="${act}" class="${cls}">${icon(ic)}<span>${label}</span></button>`;
   const colorBtn = c => `<button data-act="color"><i class="dot" style="--c:${c}"></i><span>Colour</span></button>`;
   const NOUN = { ball: 'ball', arrow: 'arrow', rect: 'zone', circle: 'circle', poly: 'shape', shadow: 'cover shadow', text: 'text' };
   const noun = it.type === 'kit' ? KITNAME[it.kind].toLowerCase() : it.type === 'player' ? `player ${labelFor(it) || (it.num ?? '')}`.trim() : NOUN[it.type];
   bar.setAttribute('aria-label', `Actions for ${noun}`);
-  if (selMode === 'alpha' && DRAWING[it.type]) {
+  if (selMode === 'alpha') {
     const v = Math.round(alphaOf(it) * 100);
     bar.classList.remove('pick'); bar.classList.add('wide');
     setHTML(bar, `<label class="alpha">${icon('opacity')}<input type="range" min="10" max="100" step="5" value="${v}" data-alpha aria-label="Opacity"><output>${v}%</output></label>` + btn('back', 'check', 'Done'));
@@ -2995,21 +3102,33 @@ function updateSelbar() {
   const t = T(); let b = [];
   const alphaBtn = () => { const v = Math.round(alphaOf(it) * 100); return `<button data-act="alpha" aria-label="Opacity ${v}%">${icon('opacity')}<span>${v}%</span></button>`; };
   switch (it.type) {
-    case 'player': b = [btn('edit', 'edit', 'Edit'), btn('hl', 'halo', it.hl ? 'Unmark' : 'Mark'), ...(it.spot || stageIsMedia() ? [btn('spot', it.spot ? 'player' : 'spot', it.spot ? 'Token' : 'Marker'), colorBtn(it.color || teamColor(it.team))] : []), btn('dup', 'copy', 'Copy'), btn('del', 'trash', 'Delete', 'danger')]; break;
+    case 'player': b = [btn('edit', 'edit', 'Edit'), btn('hl', 'halo', it.hl ? 'Unmark' : 'Mark'), ...(it.spot || stageIsMedia() ? [btn('spot', it.spot ? 'player' : 'spot', it.spot ? 'Token' : 'Marker'), colorBtn(it.color || teamColor(it.team))] : []), alphaBtn(), btn('dup', 'copy', 'Copy'), btn('del', 'trash', 'Delete', 'danger')]; break;
     case 'arrow': b = [btn('style', it.style || 'pass', (ARROWS.find(a => a[0] === it.style) || ARROWS[0])[1]), btn('straight', 'straight', 'Straighten'), colorBtn(it.color || t.draw), alphaBtn(), btn('dup', 'copy', 'Copy'), btn('del', 'trash', 'Delete', 'danger')]; break;
     case 'rect': case 'circle': case 'poly': b = [btn('hatch', 'hatch', it.hatch ? 'Solid' : 'Hatched'), colorBtn(it.color || t.draw), alphaBtn(), btn('dup', 'copy', 'Copy'), btn('del', 'trash', 'Delete', 'danger')]; break;
     case 'shadow': b = [colorBtn(it.color || t.draw), alphaBtn(), btn('del', 'trash', 'Delete', 'danger')]; break;
-    case 'kit': b = [...(ROTATABLE.includes(it.kind) ? [btn('rot', 'rotate', 'Rotate')] : []), colorBtn(it.color || kitDefault(it.kind)), btn('dup', 'copy', 'Copy'), btn('del', 'trash', 'Delete', 'danger')]; break;
-    case 'ball': b = [btn('dup', 'copy', 'Copy'), btn('del', 'trash', 'Delete', 'danger')]; break;
+    case 'kit': b = [...(ROTATABLE.includes(it.kind) ? [btn('rot', 'rotate', 'Rotate')] : []), colorBtn(it.color || kitDefault(it.kind)), alphaBtn(), btn('dup', 'copy', 'Copy'), btn('del', 'trash', 'Delete', 'danger')]; break;
+    case 'ball': b = [alphaBtn(), btn('dup', 'copy', 'Copy'), btn('del', 'trash', 'Delete', 'danger')]; break;
     case 'text': b = [btn('edit', 'edit', 'Edit'), ...(it.rot ? [btn('level', 'level', 'Level')] : []), colorBtn(it.color || t.text), alphaBtn(), btn('dup', 'copy', 'Copy'), btn('del', 'trash', 'Delete', 'danger')]; break;
   }
-  const mates = it.tg && isDrawn(it) ? items().filter(i => i.tg === it.tg).length : 0;
+  { const k = b.findIndex(x => /data-act="del"/.test(x)); b.splice(k < 0 ? b.length : k, 0, btn('lock', 'lock', 'Lock')); }
+  const mates = it.tg && isDrawn(it) ? items().filter(i => i.tg === it.tg && !i.lk).length : 0;
   if (mates > 1) { const k = b.findIndex(x => /data-act="(dup|del)"/.test(x)); b.splice(k, 0, btn('tgsel', 'together', `All ${mates}`), btn('apart1', 'apart', 'Apart')); }
   setHTML(bar, b.join('')); bar.hidden = false; placeSelbar();
 }
 // The bar never sits on what it acts on: if the selection is under it, it moves to the other side.
+function fitSelbar(bar) {
+  bar.classList.remove('two'); bar.style.removeProperty('--cols');
+  if (bar.classList.contains('pick') || bar.classList.contains('wide')) return;
+  if (getComputedStyle(bar).flexDirection === 'column') {
+    if (bar.scrollHeight > bar.clientHeight + 2) {
+      const n = bar.querySelectorAll('button').length + (bar.querySelector('.gcount') ? 1 : 0), per = Math.max(2, Math.floor((bar.clientHeight - 4) / 46));
+      bar.style.setProperty('--cols', Math.min(3, Math.ceil(n / per))); bar.classList.add('two');
+    }
+  } else if (bar.scrollWidth > bar.clientWidth + 2) bar.classList.add('two');
+}
 function placeSelbar() {
   const bar = $('#selbar'); if (!bar || bar.hidden) return;
+  fitSelbar(bar);
   const ids = group.size > 1 ? [...group] : sel ? [sel] : [];
   const hits = () => {
     const br = bar.getBoundingClientRect(), pad = 10;
@@ -3043,6 +3162,21 @@ function setTogether(ids, tg) {
 }
 // Show the timing at once: the chosen drawings draw in again on the current slide.
 function previewTogether(ids) { startReveal(new Set(ids.filter(id => isDrawn(getItem(id))))); }
+// Items that sit at one point, so they can be lined up and spaced.
+const POINTY = { player: 1, ball: 1, kit: 1, text: 1 };
+function groupAlpha(list) { return list.length ? Math.round(list.reduce((a, i) => a + alphaOf(i), 0) / list.length * 20) * 5 : 100; }
+// Flat line: same depth (a back four held level). Same lane: same channel up the pitch. Even gaps: equal spacing
+// along whichever way the group is spread more, ends kept where they are.
+function alignGroup(toks, how) {
+  if (toks.length < 2) return;
+  const mean = k => toks.reduce((a, i) => a + i[k], 0) / toks.length;
+  if (how === 'flatx') { const x = f(mean('x')); toks.forEach(i => { i.x = x; }); toast('Lined up level across the pitch', { label: 'Undo', fn: undo }); return; }
+  if (how === 'samey') { const y = f(mean('y')); toks.forEach(i => { i.y = y; }); toast('Lined up in one lane', { label: 'Undo', fn: undo }); return; }
+  const span = k => Math.max(...toks.map(i => i[k])) - Math.min(...toks.map(i => i[k]));
+  const k = span('x') >= span('y') ? 'x' : 'y', o = [...toks].sort((a, b) => a[k] - b[k]), a0 = o[0][k], a1 = o[o.length - 1][k];
+  o.forEach((i, n) => { i[k] = f(a0 + (a1 - a0) * n / (o.length - 1)); });
+  toast('Spaced evenly', { label: 'Undo', fn: undo });
+}
 function groupAction(b) {
   const list = [...group].map(getItem).filter(Boolean);
   switch (b.dataset.act) {
@@ -3050,6 +3184,13 @@ function groupAction(b) {
     case 'gdup': duplicateGroup(); break;
     case 'gtog': { const d = list.filter(isDrawn), ids = d.map(i => i.id); setTogether(ids, 'g' + uid()); commit(); previewTogether(ids); toast(`These ${d.length} drawings now play together`); break; }
     case 'gapart': { const d = list.filter(isDrawn), ids = d.map(i => i.id); setTogether(ids, null); commit(); previewTogether(ids); toast('These drawings play one after another again'); break; }
+    case 'galpha': selMode = 'alpha'; break;
+    case 'galign': selMode = 'align'; break;
+    case 'flatx': case 'samey': case 'spread': alignGroup(list.filter(i => POINTY[i.type]), b.dataset.act); commit(); break;
+    case 'grot': list.forEach(i => { if (i.type === 'kit' && ROTATABLE.includes(i.kind)) i.rot = ((i.rot || 0) + 45) % 360; }); commit(); break;
+    case 'ghatch': { const z = list.filter(i => i.type === 'rect' || i.type === 'circle' || i.type === 'poly'), all = z.every(i => i.hatch); z.forEach(i => { if (all) delete i.hatch; else i.hatch = true; }); commit(); break; }
+    case 'gstraight': list.forEach(i => { if (i.type === 'arrow') i.bend = 0; }); commit(); break;
+    case 'glock': { const n = list.length; setLocked(list.map(i => i.id), true); group.clear(); selMode = null; commit(); toast(`Locked ${n} items. Taps and drags now pass through them.`, { label: 'Undo', fn: undo }); break; }
     case 'gdel': { const n = list.length; list.forEach(i => removeRaw(i.id)); group.clear(); commit(); toast(`Deleted ${n} items`, { label: 'Undo', fn: undo }); break; }
     case 'gclear': group.clear(); selMode = null; break;
     case 'color': selMode = 'color'; break;
@@ -3077,7 +3218,8 @@ $('#selbar').addEventListener('click', e => {
     case 'auto': it.color = null; commit(); break;
     case 'alpha': selMode = 'alpha'; break;
     case 'level': it.rot = 0; commit(); break;
-    case 'tgsel': setGroup(items().filter(i => i.tg === it.tg).map(i => i.id)); break;
+    case 'tgsel': setGroup(items().filter(i => i.tg === it.tg && !i.lk).map(i => i.id)); break;
+    case 'lock': setLocked([it.id], true); sel = null; selMode = null; commit(); toast(`${nounOf(it)} locked. Taps and drags now pass through it.`, { label: 'Undo', fn: undo }); break;
     case 'apart1': setTogether([it.id], null); commit(); toast('This drawing takes its own turn again'); break;
     case 'back': selMode = null; break;
   }
@@ -3086,9 +3228,9 @@ $('#selbar').addEventListener('click', e => {
 
 $('#selbar').addEventListener('input', e => {
   if (!('alpha' in e.target.dataset)) return;
-  const it = getItem(sel); if (!it) return;
-  const v = +e.target.value; it.alpha = v >= 100 ? undefined : v / 100;
-  if (it.alpha === undefined) delete it.alpha;
+  const list = group.size > 1 ? [...group].map(getItem).filter(Boolean) : [getItem(sel)].filter(Boolean); if (!list.length) return;
+  const v = +e.target.value;
+  for (const it of list) { if (v >= 100) delete it.alpha; else it.alpha = v / 100; }
   const o = e.target.parentNode.querySelector('output'); if (o) o.textContent = v + '%';
   renderItemsNow();
 });
@@ -3356,7 +3498,9 @@ $('#fbar').addEventListener('click', e => {
     case 'notes': openSheet('slide'); break;
   }
 });
-function renderAll() { renderItemsNow(); updateSelbar(); updateSteps(); updateTop(); updateVbar(); }
+function renderAll() { renderItemsNow(); updateSelbar(); updateSteps(); updateTop(); updateVbar(); lockOpts(); }
+let lockKey = '';
+function lockOpts() { if (tool !== 'move' || drag) return; const k = lockedIds().length + '|' + (setupIds(false).length > 0); if (k !== lockKey) { lockKey = k; updateOpts(); } }
 
 /* ---------- toast ---------- */
 let toastT = 0;
@@ -3568,6 +3712,8 @@ const SHEETS = {
     <dt>Playback</dt><dd>The playback button beside + sets how slides play (through, or one tap per slide), the speed, looping and how drawings appear. In tap mode, tap the board or press Space, the right arrow or a presenter clicker for the next move; tap the left edge or press the left arrow to go back.</dd>
     <dt>Slide zoom</dt><dd>Pinch the board to zoom a slide, or use Ctrl or ⌘ with the scroll wheel. Tap the percentage to see the whole pitch again.</dd>
     <dt>Slide notes</dt><dd>Tap the current slide number to give the slide a title and notes, and to see every slide in order. Titles written as “Section — Slide” group slides into sections. On a large screen the notes sit beside the pitch; exported images include them.</dd>
+    <dt>Lock</dt><dd>Select an item, or several, and tap Lock (or press L). A small padlock marks it: taps, drags and box-selections pass straight through, on every slide, and it still plays. With Move, Lock set-up locks every cone, goal, zone and area line in one tap. Tap a locked item with nothing selected to unlock it, or use Unlock all.</dd>
+    <dt>Several at once</dt><dd>Drag on empty grass to box-select, long-press to add or remove one, or Shift-click. The bar then sets colour, opacity and marking for all of them, and Align holds players level (Flat line), puts them in one lane (Same lane) or spaces them evenly (Even gaps).</dd>
     <dt>Player photos</dt><dd>Select a player, Edit, Add photo. The headshot shows on that player in every slide, with the number on a badge. Copies keep the photo.</dd>
     <dt>Video and pictures</dt><dd>Board menu, Add video or picture puts a clip or a screenshot on a slide, and every tool draws on it. Players become markers: discs on the ground under the real players; join them with Link arrows or a Shape. On a video, play or scrub to a moment and draw. Once a slide has drawings, moving the video on offers Pause here, which adds the next pause point. Playing the slides plays the clip to each pause point, stops, and draws what you added. With footage on the board, + asks what comes next: the next pause point, the same frame again, or a tactic board. ← and → step one frame (Shift for a second), K plays and pauses. Clips and pictures stay on this device; a shared board file carries its pictures, and asks for the clip on the other device.</dd>
     <dt>Duplicate a slide</dt><dd>Open the slide, then tap the copy button beside its number (or press D, or use Duplicate slide in its notes). The copy has the same players, drawings, view, title and notes, and goes straight after the original; drag it anywhere in the strip. + is different: it adds the next slide, continuing from the one you are on.</dd>
@@ -4336,7 +4482,7 @@ window.addEventListener('keydown', e => {
   if (e.key === 'Escape' && group.size) { group.clear(); renderAll(); return; }
   if (e.key === 'Escape') { if (polyDraft) { polyDraft = null; updateOpts(); } sel = null; selMode = null; renderAll(); return; }
   if (e.key === 'Enter' && polyDraft) { finishPoly(); return; }
-  if (mod && e.key.toLowerCase() === 'a' && tool === 'move') { e.preventDefault(); setGroup(items().map(i => i.id)); renderAll(); return; }
+  if (mod && e.key.toLowerCase() === 'a' && tool === 'move') { e.preventDefault(); setGroup(items().filter(i => !i.lk).map(i => i.id)); renderAll(); return; }
   if ((e.key === 'Delete' || e.key === 'Backspace') && group.size > 1) { e.preventDefault(); [...group].forEach(id => removeRaw(id)); group.clear(); commit(); renderAll(); return; }
   if (group.size > 1 && e.key.startsWith('Arrow')) {
     e.preventDefault(); const s = e.shiftKey ? 2 : .5; let dx = 0, dy = 0;
@@ -4348,6 +4494,10 @@ window.addEventListener('keydown', e => {
   if ((e.key === 'Delete' || e.key === 'Backspace') && sel) { e.preventDefault(); removeRaw(sel); commit(); renderAll(); return; }
   if (e.key === ' ') { e.preventDefault(); playing ? stopPlay() : play(); return; }
   if ((e.key === 'f' || e.key === 'F') && !mod) { setFocus(!focusMode); return; }
+  if ((e.key === 'l' || e.key === 'L') && !mod && !playing && (sel || group.size > 1)) {
+    const ids = currentSelection().filter(id => getItem(id)); setLocked(ids, true); sel = null; group.clear(); selMode = null; commit(); renderAll();
+    toast(ids.length === 1 ? 'Locked' : `Locked ${ids.length} items`, { label: 'Undo', fn: undo }); return;
+  }
   if ((e.key === 'n' || e.key === 'N') && !mod) { openSheet('slide'); return; }
   if ((e.key === 'k' || e.key === 'K') && !mod && vbarWanted()) { vToggle(); return; }
   if (!sel && !group.size && !mod && (e.key === 'ArrowLeft' || e.key === 'ArrowRight') && vbarWanted()) {
