@@ -411,6 +411,7 @@ body.dropping::after{content:'Drop board files, videos or images';position:fixed
 .slidecard[aria-pressed="true"] .chk{background:var(--accent);color:var(--accent-foreground);box-shadow:none}
 .slidecard[aria-pressed="true"] .chk .ic{opacity:1}
 .note.okn{color:var(--success)}
+.note.ver{margin-top:var(--space-2);font-size:var(--text-xs);color:var(--text-muted);font-variant-numeric:tabular-nums}
 .note.badn{color:var(--danger)}
 .prog{height:8px;border-radius:4px;background:var(--surface-muted);overflow:hidden;margin-top:var(--space-3)}
 .prog i{display:block;height:100%;width:0;background:var(--accent);transition:width 120ms linear}
@@ -1083,19 +1084,17 @@ const T = () => stageIsMedia() ? MTHEME : THEMES[doc.theme] || THEMES.neon;
 const items = () => doc.steps[doc.cur].items;
 const getItem = id => items().find(i => i.id === id);
 const mapNow = () => new Map(items().map(i => [i.id, i]));
-// Tokens are sized in pitch metres, then scaled up together on small screens so that Medium is never under 26 px
-// across. Every size keeps its proportion to Medium, so Small still looks small: the chosen size always shows.
-// Every token takes a 44 px tap whatever its size. scrPx is the screen pixels per metre at the current view;
-// exports and thumbnails draw at life size (printing).
+// Tokens are drawn exactly at the size chosen under Player and ball size, on every screen: nothing enlarges or
+// floors them. Only their invisible tap targets know the screen: every token takes at least a 44 px tap.
+// scrPx is the screen pixels per metre at the current view; exports draw without the screen (printing).
 let scrPx = 0, printing = false;
 const scrM = px => !printing && scrPx ? px / scrPx : 0;
-const tokenK = () => !printing && scrPx ? clamp(13 / (1.7 * (PJ ? 1.12 : 1) * scrPx), 1, 2.6) : 1;
 const tokenR0 = () => 1.7 * doc.size * (PJ ? 1.12 : 1);
-const tokenR = () => tokenR0() * tokenK();
+const tokenR = tokenR0;
 const tokHit = r => Math.max(r * 1.6, 3, scrM(22));
 // Below half size (small training grids) the ball and the drawings shrink with the players.
 // The ball stays a little over half a token across at every token size, as a real ball is next to a player.
-const ballR = () => Math.min((doc.size >= .5 ? .62 + .28 * doc.size : .76 * doc.size / .5 * .82) * tokenK(), tokenR() * .55);
+const ballR = () => Math.min(doc.size >= .5 ? .62 + .28 * doc.size : .76 * doc.size / .5 * .82, tokenR() * .55);
 // A 44 px touch target like every token; where it overlaps the player beside it, the nearer centre wins (nearestToken).
 const ballHit = () => f(Math.max(ballR() * 1.9, Math.min(2.4, tokenR() * .9), scrM(22)));
 const drawK = () => doc.size >= .5 ? .75 + .25 * doc.size : .875 * Math.pow(doc.size / .5, 1.2);
@@ -1242,9 +1241,9 @@ function vbForView(v, base = baseVB) {
 }
 function setVB(vb) {
   const s = vb.map(f).join(' '); pitchSvg.setAttribute('viewBox', s); itemSvg.setAttribute('viewBox', s); placeMedia();
-  // Screen pixels per metre: when it changes enough to change a token's drawn size, the tokens are redrawn.
+  // Screen pixels per metre, for the 44 px tap targets and the padlock size; tokens themselves don't depend on it.
   const bx = itemSvg.getBoundingClientRect(), px = bx.width && vb[2] && vb[3] ? Math.min(bx.width / vb[2], bx.height / vb[3]) : 0;
-  if (px && Math.abs(px - scrPx) > scrPx * .004) { const r0 = tokenR(); scrPx = px; if (Math.abs(tokenR() - r0) > r0 * .01 && !playing && stageI == null) scheduleRender(); }
+  if (px && Math.abs(px - scrPx) > scrPx * .05) { scrPx = px; if (!playing && stageI == null) scheduleRender(); }
 }
 function applyCam() { if (!baseVB) return; syncStage(); setVB(vbForView(dispView || viewOf(stageIdx()))); updateZoomBar(); }
 // Zoom interpolates in log space so a 1× to 4× move feels even all the way.
@@ -1654,7 +1653,7 @@ function textBox(it) {
 function isLifted(id) { return !!(drag && drag.moved && ((drag.kind === 'move' && drag.id === id) || (drag.kind === 'gmove' && group.has(id)))); }
 const liftShadow = r => `<ellipse cy="${f(r * .42)}" rx="${f(r * 1.04)}" ry="${f(r * .84)}" fill="#000" opacity=".3"/>`;
 function labelText(s, r, fill, outline, sw = .14) {
-  const k = n => n <= 1 ? 1.15 : n === 2 ? 1.0 : n === 3 ? .8 : .62, n = [...s].length, fs = Math.max(r * k(n), n <= 3 ? Math.min(scrM(11), r * (k(n) + .08)) : 0);
+  const n = [...s].length, fs = r * (n <= 1 ? 1.15 : n === 2 ? 1.0 : n === 3 ? .8 : .62);
   return `<text font-size="${f(fs)}" dy="${f(fs * .35)}" fill="${fill}" ${TXT}${outline ? ` paint-order="stroke" stroke="${outline}" stroke-width="${f(fs * sw)}" stroke-linejoin="round"` : ''}>${esc(s)}</text>`;
 }
 function teamImgKey(it) {
@@ -3245,6 +3244,7 @@ document.addEventListener('input', e => {
 // Each tool's options fit one row on a phone: its types (icon-only on an upright phone, with the chosen one named),
 // then one Colour chip that opens the shared colour popover. Kit opens a 4-column grid. Move has no row: its actions
 // are in the board menu, so the pitch gets the height (in the sideways rail they stay, as there is room).
+const APPVER = '27.3';
 const SHORT = { a: 'A', b: 'B', gkA: 'GK A', gkB: 'GK B', shadow: 'Shadow' };
 function updateOpts() {
   const t = T(), el = $('#opts');
@@ -4042,7 +4042,7 @@ const SHEETS = {
     <div class="list">${row('sessions', 'Sessions', `${libList().length} on this device. Open one or start a new session`)}${row('slidenotes', 'Slide notes and contents', 'Title, notes, duplicate or delete; every slide in order')}${row('session', 'Session details', 'Title, duration and coaching notes')}${row('dupsession', 'Duplicate this session', 'Keep a copy to try a variation', menuNote.dup)}</div>
     <div class="list">${row('selall', 'Select everything on this slide', 'Then move, link, align or lock it all at once')}${ns ? row('locksetup', 'Lock set-up', `${setupWords(setupIds(false))}: they stay put while you move players`) : ''}${nl ? row('unlockall', `Unlock all (${nl})`, 'Every locked item can be selected and moved again') : ''}${row('playback', 'Playback', pb)}</div>
     <div class="list">${row('addmedia', 'Add video or picture', 'Draw on a clip or a screenshot with the board tools')}${row('formation', 'Formations', 'Line-ups, block height and width')}${row('teams', 'Teams', 'Colours, crests and flags')}${row('pitch', 'Pitch and view', 'Stadium, floor, guides, labels')}${row('branding', 'Branding', 'Your board name, logo and colours')}</div>
-    <div class="list">${row('export', 'Export slides', 'Images of the slides you pick, or a video')}${row('exportjson', 'Share board file', 'A file another coach can open here', menuNote.exportjson)}${row('import', 'Import boards', 'Board files or game-model packs from this device')}${row('help', 'Gestures and shortcuts', '')}</div>`]; },
+    <div class="list">${row('export', 'Export slides', 'Images of the slides you pick, or a video')}${row('exportjson', 'Share board file', 'A file another coach can open here', menuNote.exportjson)}${row('import', 'Import boards', 'Board files or game-model packs from this device')}${row('help', 'Gestures and shortcuts', '')}</div><p class="note ver">3-2-5 version ${APPVER}</p>`]; },
   sessions: () => {
     const lib = libList();
     const card = b => {
