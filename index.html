@@ -4,17 +4,25 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>3-2-5</title>
+<meta name="theme-color" content="#F3F4F6" media="(prefers-color-scheme: light)">
+<meta name="theme-color" content="#0D0F12" media="(prefers-color-scheme: dark)">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="3-2-5">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="apple-touch-icon" sizes="180x180" href="apple-touch-icon.png">
+<link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+<link rel="manifest" href="manifest.webmanifest">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Geist:wght@500;700;800&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Geist:wght@500;700;800&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
 *,*::before,*::after{box-sizing:border-box}
 [hidden]{display:none!important}
 /* Arc semantic tokens. Components below read only these. */
 :root{
   box-sizing:border-box;
-  padding-top:env(safe-area-inset-top,0px);
-  padding-bottom:env(safe-area-inset-bottom,0px);
+  --sat:env(safe-area-inset-top,0px);--sar:env(safe-area-inset-right,0px);--sab:env(safe-area-inset-bottom,0px);--sal:env(safe-area-inset-left,0px);
   --font-body:"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
   --font-display:"Geist","Inter",ui-sans-serif,system-ui,sans-serif;
   --text-xs:12px;--text-sm:14px;--text-base:16px;--text-lg:18px;--text-xl:22px;--text-2xl:28px;
@@ -75,7 +83,9 @@ button{font:inherit;letter-spacing:inherit;color:inherit;cursor:pointer;touch-ac
 .vh{position:absolute!important;width:1px;height:1px;margin:-1px;padding:0;border:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap}
 b,strong,h1,h2,h3{font-weight:500}
 
-#app{position:fixed;inset:0;display:flex;flex-direction:column;padding-left:env(safe-area-inset-left,0px);padding-right:env(safe-area-inset-right,0px)}
+/* Safe areas: the notch and the home indicator never sit over a control. The top and side insets pad the whole app;
+   the bottom inset pads the last bar, so its background runs to the edge of the screen. */
+#app{position:fixed;inset:0;display:flex;flex-direction:column;padding:var(--sat) var(--sar) 0 var(--sal)}
 
 /* top bar */
 .top{display:flex;align-items:center;gap:var(--space-1);height:60px;padding:0 var(--space-1) 0 var(--space-2);flex:none}
@@ -96,7 +106,7 @@ b,strong,h1,h2,h3{font-weight:500}
 #stage{position:relative;flex:1;min-height:0;background:var(--surface-muted);overflow:hidden;transition:background-color var(--duration-standard) var(--ease-standard)}
 #stage{--it:0px;--ir:0px;--ib:0px;--il:0px}
 /* The pitch fits inside the space the floating controls leave free; the stands still run to the edges. */
-#stage>svg{position:absolute;left:var(--il);top:var(--it);width:calc(100% - var(--il) - var(--ir));height:calc(100% - var(--it) - var(--ib));display:block;letter-spacing:0;overflow:visible}
+#stage>svg{position:absolute;left:var(--il);top:var(--it);width:calc(100% - var(--il) - var(--ir));height:calc(100% - var(--it) - var(--ib) - var(--sb,0px));display:block;letter-spacing:0;overflow:visible}
 #pitchSvg{pointer-events:none;will-change:transform}
 /* media slides: a screenshot or a video frame sits where the pitch would be */
 #mediaLayer{position:absolute;left:0;top:0;width:10px;height:10px;transform-origin:0 0;pointer-events:none;display:none;background:#000;overflow:hidden}
@@ -138,16 +148,18 @@ b,strong,h1,h2,h3{font-weight:500}
 #stage.playing #itemSvg{cursor:pointer}
 
 /* floating selection bar */
-#selbar{position:absolute;left:50%;bottom:var(--space-3);transform:translateX(-50%);display:flex;align-items:center;gap:var(--space-1);padding:var(--space-1);
+#selbar{position:absolute;left:50%;bottom:calc(var(--space-3) + var(--sb,0px));transform:translateX(-50%);display:flex;align-items:center;gap:var(--space-1);padding:var(--space-1);
   background:var(--surface-raised);border:1px solid var(--border-subtle);border-radius:var(--radius-panel);box-shadow:var(--shadow-floating);
   max-width:calc(100% - var(--space-6));overflow-x:auto;scrollbar-width:none;z-index:3;animation:rise var(--duration-spring) var(--ease-spring)}
 #selbar::-webkit-scrollbar{display:none}
 #selbar button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:56px;height:var(--control-height-lg);padding:0 var(--space-2);border:0;background:none;
   font-weight:500;font-size:var(--text-xs);line-height:1.2;border-radius:calc(var(--radius-panel) - var(--space-1));flex:none;
   transition:background-color var(--duration-fast) var(--ease-standard),transform var(--duration-spring) var(--ease-spring)}
+#selbar button>span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #selbar button .ic{width:20px;height:20px}
 #selbar button:active{background:var(--surface-muted);transform:scale(.97)}
 #selbar button.danger{color:var(--danger)}
+#selbar button[aria-pressed="true"]{color:var(--accent-strong);background:var(--accent-subtle)}
 #selbar .gcount{font-weight:500;font-size:var(--text-sm);padding:0 var(--space-2) 0 var(--space-3);white-space:nowrap;font-variant-numeric:tabular-nums;color:var(--text-secondary)}
 #selbar .alpha{display:flex;align-items:center;gap:var(--space-3);padding:0 var(--space-2) 0 var(--space-3);min-width:min(300px,calc(100vw - 150px))}
 #selbar .alpha input{flex:1;min-width:0;height:var(--control-height-md);margin:0;accent-color:var(--accent);touch-action:pan-x}
@@ -156,31 +168,23 @@ b,strong,h1,h2,h3{font-weight:500}
 #selbar.pick{gap:var(--space-2);padding:var(--space-2)}
 #selbar.pick>button{border-radius:calc(var(--radius-panel) - var(--space-2));align-self:stretch;height:auto}
 .pickgrid{display:grid;grid-template-columns:repeat(5,var(--control-height-md));gap:var(--space-1)}
-#selbar .sw,#selbar .swauto{min-width:0;width:var(--control-height-md);height:var(--control-height-md);padding:0;border-radius:50%;justify-content:center}
-#selbar .swauto[aria-checked="true"]{background:var(--accent-subtle);color:var(--accent-strong);box-shadow:inset 0 0 0 1px var(--accent)}
+#selbar .sw,#selbar .swauto,#pop .sw,#pop .swauto{min-width:0;width:var(--control-height-md);height:var(--control-height-md);padding:0;border-radius:50%;justify-content:center}
+#selbar .swauto,#pop .swauto{box-shadow:inset 0 0 0 1px var(--border);font-size:var(--text-xs)}
+#selbar .swauto[aria-checked="true"],#pop .swauto[aria-checked="true"]{background:var(--accent-subtle);color:var(--accent-strong);box-shadow:inset 0 0 0 1px var(--accent)}
 @keyframes rise{from{opacity:0;transform:translate(-50%,8px)}to{opacity:1;transform:translate(-50%,0)}}
-@keyframes riseL{from{opacity:0;transform:translate(-8px,-50%)}to{opacity:1;transform:translate(0,-50%)}}
+@keyframes riseR{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
 #selbar{transition:opacity var(--duration-fast) var(--ease-standard)}
 #stage.moving #selbar{opacity:0;pointer-events:none}
 #selbar.flip{bottom:auto;top:calc(var(--it,0px) + var(--space-3))}
-/* when every action can't fit in one row, the bar takes a second row instead of hiding actions off the edge */
-#selbar.two{flex-wrap:wrap;justify-content:center;row-gap:2px;left:var(--space-3);right:var(--space-3);width:fit-content;max-width:none;margin:0 auto;transform:none;animation-name:riseT}
+/* When the actions can't fit in one row, they wrap into balanced rows (4 + 3, not 6 + 1). The count and Done take the
+   top row, and Delete always ends the last row on the right. */
+#selbar.two{display:grid;grid-template-columns:repeat(var(--cols,4),68px);gap:2px;left:var(--space-3);right:var(--space-3);width:fit-content;max-width:none;margin:0 auto;transform:none;animation-name:riseT}
+#selbar.two button{min-width:0;width:auto;padding:0 2px}
+#selbar.two .gcount{grid-row:1;grid-column:1/-2;align-self:center;padding:0 var(--space-2)}
+#selbar.two .gdone{grid-row:1;grid-column:-2}
+#selbar.two [data-act="del"],#selbar.two [data-act="gdel"]{grid-column:-2}
 @keyframes riseT{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-#selbar.two .gcount{flex-basis:100%;text-align:center;padding:2px 0 0}
 #stage.hasv #selbar.flip{bottom:auto}
-/* a phone on its side: the bar stands up in the margin beside the pitch, not over it */
-@media (orientation:landscape) and (max-height:560px){
-  #selbar:not(.pick):not(.wide){left:calc(var(--il,0px) + var(--space-2));right:auto;top:50%;bottom:auto;transform:translateY(-50%);flex-direction:column;gap:0;padding:2px;
-    max-width:none;max-height:calc(100% - var(--space-4));overflow-x:hidden;overflow-y:auto;animation-name:riseL}
-  #stage.hasv #selbar:not(.pick):not(.wide){bottom:auto}
-  #selbar:not(.pick):not(.wide).flip{left:auto;right:calc(var(--ir,0px) + var(--space-2));top:50%}
-  #selbar:not(.pick):not(.wide) button{min-width:52px;width:56px;height:46px;padding:0 2px;font-size:10px}
-  #selbar:not(.pick):not(.wide) button .ic{width:18px;height:18px}
-  #selbar:not(.pick):not(.wide) .gcount{padding:var(--space-1) 2px;font-size:11px;white-space:normal;text-align:center;width:56px}
-  #selbar.two:not(.pick):not(.wide){display:grid;grid-template-columns:repeat(var(--cols,2),56px);grid-auto-rows:46px;gap:0}
-  #selbar.two:not(.pick):not(.wide) .gcount{grid-column:1/-1;width:auto;flex-basis:auto;align-self:center}
-  #selbar:not(.pick):not(.wide) .dot{width:16px;height:16px}
-}
 .dot{width:16px;height:16px;border-radius:50%;background:var(--c);box-shadow:inset 0 0 0 1px var(--border-strong);flex:none}
 .dot.img{background:var(--c) center/cover no-repeat}
 
@@ -191,6 +195,9 @@ b,strong,h1,h2,h3{font-weight:500}
   opacity:0;transform:translateY(-8px);pointer-events:none;
   transition:opacity var(--duration-exit) var(--ease-exit),transform var(--duration-exit) var(--ease-exit)}
 #toast.show{opacity:1;transform:none;pointer-events:auto;transition:opacity var(--duration-fast) var(--ease-standard),transform var(--duration-spring) var(--ease-spring)}
+/* Toasts sit just above the slide row (or the bar over the pitch), within thumb reach. Over an open sheet they stay at the top. */
+#toast.low{top:auto;transform:translateY(8px)}
+#toast.low.show{transform:none}
 #toast button{min-height:var(--control-height-md);margin:calc(var(--space-3) * -1) 0;padding:0 var(--space-1);background:none;border:0;color:var(--inverse-accent);font-weight:500;white-space:nowrap}
 
 /* bottom bars */
@@ -199,7 +206,13 @@ b,strong,h1,h2,h3{font-weight:500}
 .play{width:var(--control-height-md);height:var(--control-height-md);border-radius:50%;background:var(--accent);color:var(--accent-foreground);display:grid;place-items:center;border:0;flex:none;padding:0;
   transition:transform var(--duration-spring) var(--ease-spring)}
 .play:active{transform:scale(.97)}
-.stepchips{display:flex;gap:var(--space-1);overflow-x:auto;flex:1;min-width:0;scrollbar-width:none;padding:2px;align-items:center}
+.stepchips{display:flex;gap:var(--space-1);overflow-x:auto;flex:1;min-width:0;scrollbar-width:none;padding:2px;align-items:center;scroll-snap-type:x proximity;scroll-padding:0 var(--space-6)}
+.stepw{scroll-snap-align:start}
+/* A row that runs past its edge fades there, so it's clear there is more to scroll to. */
+.fadeR{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 28px),transparent)}
+.fadeL{-webkit-mask-image:linear-gradient(90deg,transparent,#000 28px);mask-image:linear-gradient(90deg,transparent,#000 28px)}
+.fadeL.fadeR{-webkit-mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent)}
+#steps .sep{height:28px}
 .stepchips::-webkit-scrollbar{display:none}
 /* these rows clip overflow, so the focus ring draws inside the control instead of being cut off */
 .stepchips,#opts,#selbar,#steps{--focus-outline-offset:-2px}
@@ -210,7 +223,6 @@ b,strong,h1,h2,h3{font-weight:500}
   transition:transform var(--duration-spring) var(--ease-spring)}
 .step:active{transform:scale(.97)}
 .stepw.on .step{color:var(--accent-strong)}
-.stepw .step:not(:last-child){border-radius:var(--radius-control) 0 0 var(--radius-control)}
 .stepw{position:relative}
 .step{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .stepchips.reordering .stepw{transition:transform .2s cubic-bezier(.2,.8,.2,1)}
@@ -222,6 +234,7 @@ b,strong,h1,h2,h3{font-weight:500}
 .dropzone{display:grid;justify-items:center;gap:4px;padding:var(--space-5,20px) var(--space-3);border:1.5px dashed var(--border);border-radius:14px;text-align:center;color:var(--text-secondary)}
 .dropzone.over{border-color:var(--accent);background:var(--accent-subtle)}
 .dropzone .btn{margin-top:var(--space-2)}
+.dropzone small{font-size:var(--text-sm);color:var(--text-secondary)}
 .imprep{margin:var(--space-3) 0 0;padding:0;list-style:none;display:grid;gap:4px;font-size:var(--text-sm,13px)}
 .imprep li{display:flex;gap:8px;align-items:center}
 .imprep .ic{width:16px;height:16px;flex:none}
@@ -250,9 +263,6 @@ body.dropping::after{content:'Drop board files, videos or images';position:fixed
 .tocrow .n{min-width:2.2em;color:var(--text-muted);font-variant-numeric:tabular-nums;font-size:var(--text-sm)}
 .tocrow.on{background:var(--accent-subtle);color:var(--accent-strong)}
 .tocrow.on .n{color:var(--accent-strong)}
-.stepx{display:grid;place-items:center;width:var(--control-height-md);padding:0;border:0;background:none;border-radius:0 var(--radius-control) var(--radius-control) 0;color:var(--accent-strong);box-shadow:inset 1px 0 0 var(--accent-divider)}
-.stepx .ic{width:16px;height:16px}
-.stepx.stepd:not(:last-child){border-radius:0}
 .slideacts{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-top:var(--space-3)}
 .slideacts .chip.danger{color:var(--danger)}
 .step .bar{position:absolute;left:var(--space-2);right:var(--space-2);bottom:5px;height:2px;border-radius:2px;background:var(--accent);transform-origin:left;transform:scaleX(0)}
@@ -269,6 +279,15 @@ body.dropping::after{content:'Drop board files, videos or images';position:fixed
 .spd{height:var(--control-height-md);min-width:var(--control-height-md);padding:0 var(--space-2);border-radius:var(--radius-control);border:1px solid var(--border);background:none;font-weight:500;font-size:var(--text-sm);flex:none;font-variant-numeric:tabular-nums}
 #opts{display:flex;align-items:center;gap:var(--space-2);height:56px;padding:0 var(--space-2);overflow-x:auto;scrollbar-width:none;border-top:1px solid var(--border-subtle)}
 #opts::-webkit-scrollbar{display:none}
+#opts.none,#opts.mv{display:none}
+#opts>*{flex:none}
+.chip .lb:empty{display:none}
+.chip .ls{display:none}
+/* the Colour chip is a colour well: the current colour inside a spectrum ring, so it reads as "pick a colour" even when it's white */
+.chip.ccol .dot,#selbar [data-act="color"] .dot{width:24px;height:24px;box-shadow:none;
+  background:radial-gradient(circle closest-side,var(--c) 0 62%,var(--border-strong) 63% 67%,var(--surface-raised) 68% 78%,transparent 80%),conic-gradient(#FF4D5E,#FF8A1F,#FFD23F,#7CE38B,#2EE6D6,#4D8BFF,#B48CFF,#FF4D5E)}
+#selbar [data-act="color"] .dot{width:22px;height:22px}
+.chip .caret{width:16px;height:16px;margin-left:-4px;color:var(--text-muted)}
 .chipset{display:flex;align-items:center;gap:var(--space-2);flex:none}
 .chip{min-height:var(--control-height-md);display:inline-flex;align-items:center;gap:var(--space-2);padding:0 var(--space-4);border-radius:var(--radius-pill);border:1px solid var(--border);background:var(--surface);
   color:var(--foreground);font-weight:500;font-size:var(--text-sm);white-space:nowrap;flex:none;
@@ -290,7 +309,7 @@ body.dropping::after{content:'Drop board files, videos or images';position:fixed
 .swauto{min-height:var(--control-height-md);padding:0 var(--space-4);border-radius:var(--radius-pill);border:1px solid var(--border);background:var(--surface);font-weight:500;font-size:var(--text-sm);flex:none}
 .swauto[aria-checked="true"]{background:var(--accent-subtle);border-color:var(--accent);color:var(--accent-strong)}
 
-#dock{flex:none;display:flex;justify-content:space-around;gap:var(--space-1);background:var(--surface);border-top:1px solid var(--border-subtle);padding:var(--space-1)}
+#dock{flex:none;display:flex;justify-content:space-around;gap:var(--space-1);background:var(--surface);border-top:1px solid var(--border-subtle);padding:var(--space-1) var(--space-1) calc(var(--space-1) + var(--sab))}
 .tool{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:0;min-height:52px;max-width:88px;padding:var(--space-1) 0;border:0;background:none;color:var(--text-secondary);
   font-weight:500;font-size:var(--text-xs);line-height:1.2;border-radius:var(--radius-control);
   transition:background-color var(--duration-fast) var(--ease-standard),color var(--duration-fast) var(--ease-standard),transform var(--duration-spring) var(--ease-spring)}
@@ -307,9 +326,9 @@ body.dropping::after{content:'Drop board files, videos or images';position:fixed
 #sheet.open{transform:none;transition:transform var(--duration-spring) var(--ease-spring)}
 #sheet:focus{outline:none}
 .shead{display:flex;align-items:center;justify-content:space-between;gap:var(--space-2);padding:var(--space-4) var(--space-2) var(--space-1) var(--sheet-x);flex:none}
-.shead h2{font-weight:500;font-size:var(--text-xl);line-height:1.2;margin:0;min-width:0}
+.shead h2{font-weight:600;font-size:var(--text-xl);line-height:1.2;letter-spacing:-0.015em;margin:0;min-width:0}
 #sheetBody{overflow-y:auto;padding:var(--space-1) var(--sheet-x) var(--space-6);-webkit-overflow-scrolling:touch;overscroll-behavior:contain}
-#sheetBody h3{font-weight:500;font-size:var(--text-sm);color:var(--text-secondary);margin:var(--space-6) 0 var(--space-2)}
+#sheetBody h3{font-weight:600;font-size:var(--text-sm);color:var(--foreground);margin:var(--space-6) 0 var(--space-2)}
 .seg{display:flex;flex-wrap:wrap;gap:var(--space-2)}
 .list{border:1px solid var(--border);border-radius:var(--radius-control);overflow:hidden;margin:var(--space-3) 0}
 .row{display:flex;width:100%;align-items:center;justify-content:space-between;gap:var(--space-3);min-height:56px;padding:var(--space-3) var(--space-4);background:none;border:0;border-bottom:1px solid var(--border-subtle);text-align:left;
@@ -358,17 +377,18 @@ body.dropping::after{content:'Drop board files, videos or images';position:fixed
 .themes.modes{grid-template-columns:repeat(2,minmax(0,1fr))}
 /* slide view */
 #zoombar{position:absolute;top:var(--space-3);right:var(--space-3);display:flex;align-items:center;gap:2px;padding:2px;background:var(--surface-raised);border:1px solid var(--border-subtle);border-radius:var(--radius-pill);box-shadow:var(--shadow-floating);z-index:3}
-#zoombar .ib{width:40px;height:40px}
+#zoombar .ib{width:var(--control-height-md);height:var(--control-height-md)}
 #zoombar .ic{width:20px;height:20px}
-.zlab{min-width:56px;height:40px;padding:0 var(--space-1);border:0;background:none;border-radius:var(--radius-pill);font-weight:500;font-size:var(--text-sm);font-variant-numeric:tabular-nums;color:var(--foreground)}
+.zlab{min-width:52px;height:var(--control-height-md);padding:0 var(--space-1);border:0;background:none;border-radius:var(--radius-pill);font-weight:500;font-size:var(--text-sm);font-variant-numeric:tabular-nums;color:var(--foreground)}
 .zlab:active{background:var(--surface-muted)}
 #stage.playing #zoombar,#zoombar.off{display:none}
 #zoombar.vert{flex-direction:column-reverse}
-#zoombar.vert .zlab{min-width:40px;width:40px;height:30px;padding:0;font-size:11px}
+#zoombar.vert .zlab{min-width:var(--control-height-md);width:var(--control-height-md);height:var(--control-height-md);padding:0;font-size:var(--text-xs)}
+.zlab:disabled{color:var(--text-muted);cursor:default}
 #fbar .zchip{height:var(--control-height-md);min-width:56px;padding:0 var(--space-2);border:0;border-radius:var(--radius-pill);background:var(--accent-subtle);color:var(--accent-strong);font-weight:500;font-size:var(--text-sm);font-variant-numeric:tabular-nums}
 #app.focus.rail #fbar{flex-direction:column;left:auto;right:var(--space-3);top:50%;bottom:auto;transform:translateY(-50%)}
 #app.focus.rail #fbar .cnt{min-width:0;padding:2px 0}
-#app.focus.rail #fbar .zchip{min-width:0;width:var(--control-height-md);padding:0;font-size:11px}
+#app.focus.rail #fbar .zchip{min-width:0;width:var(--control-height-md);padding:0;font-size:var(--text-xs)}
 .ib.pbk{position:relative}
 .ib.pbk.set::after{content:'';position:absolute;top:9px;right:9px;width:7px;height:7px;border-radius:50%;background:var(--accent);box-shadow:0 0 0 2px var(--surface)}
 /* export */
@@ -393,8 +413,9 @@ body.dropping::after{content:'Drop board files, videos or images';position:fixed
 .prog i{display:block;height:100%;width:0;background:var(--accent);transition:width 120ms linear}
 video.expimg{aspect-ratio:auto;max-height:52vh;object-fit:contain;background:#000}
 /* sessions */
-.sesstop{margin-top:var(--space-2)}
-.sesstop .btn{flex:none}
+.sesstop{margin-top:var(--space-2);flex-wrap:wrap}
+.sesstop .btn{flex:1 1 0;min-width:0;white-space:nowrap}
+.sesstop .btn:first-child{flex:1 1 100%}
 .sessgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:var(--space-3);margin-top:var(--space-4)}
 .scard{display:flex;flex-direction:column;min-width:0;border:1px solid var(--border);border-radius:var(--radius-control);overflow:hidden;background:var(--surface)}
 .scard.on{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
@@ -404,10 +425,10 @@ video.expimg{aspect-ratio:auto;max-height:52vh;object-fit:contain;background:#00
 .scard .sthumb svg{display:block;width:100%;height:100%}
 .sbadge{position:absolute;top:8px;left:8px;padding:2px 8px;border-radius:var(--radius-pill);background:var(--accent);color:var(--accent-foreground);font-style:normal;font-weight:500;font-size:var(--text-xs)}
 .sinfo{display:block;min-width:0;padding:var(--space-2) var(--space-3) 0}
-.sinfo b{display:block;font-weight:500;font-size:var(--text-sm);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sinfo b{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-weight:500;font-size:var(--text-sm);line-height:1.3;overflow:hidden;overflow-wrap:anywhere}
 .sinfo small{display:block;color:var(--text-muted);font-size:var(--text-xs);margin-top:2px}
 .sact{display:flex;justify-content:flex-end;padding:0 2px 2px}
-.sact .ib{width:40px;height:40px;color:var(--text-secondary)}
+.sact .ib{width:var(--control-height-md);height:var(--control-height-md);color:var(--text-secondary)}
 .sact .ib .ic{width:18px;height:18px}
 .sren{padding:var(--space-2)}
 .sren input{width:100%;min-height:var(--control-height-md);padding:0 var(--space-3);border-radius:var(--radius-control);border:1px solid var(--accent);background:var(--surface);color:var(--foreground);font:400 var(--text-base) var(--font-body)}
@@ -415,7 +436,8 @@ video.expimg{aspect-ratio:auto;max-height:52vh;object-fit:contain;background:#00
 .sconfirm{padding:var(--space-3)}
 .sconfirm p{margin:0}
 .sconfirm .ed{margin-top:var(--space-1);color:var(--text-secondary);font-size:var(--text-sm)}
-.sconfirm .btnrow{margin-top:var(--space-3)}
+.sconfirm .btnrow{margin-top:var(--space-3);flex-direction:column}
+.sconfirm .btnrow .btn{flex:none;width:100%;min-height:var(--control-height-md)}
 .sessnone{padding-top:var(--space-4);color:var(--text-secondary)}
 .rng{display:block;margin:var(--space-4) 0 var(--space-1)}
 .rng>span{display:flex;justify-content:space-between;font-size:var(--text-sm);font-weight:500;color:var(--text-secondary)}
@@ -458,30 +480,143 @@ video.expimg{aspect-ratio:auto;max-height:52vh;object-fit:contain;background:#00
 .skel{width:100%;aspect-ratio:var(--ar,1.3);border-radius:var(--radius-control);margin-top:var(--space-2);background:var(--surface-muted);animation:pulse 1.1s var(--ease-standard) infinite alternate}
 @keyframes pulse{to{opacity:.5}}
 .help{margin:0}
+.hsec{border:1px solid var(--border);border-radius:var(--radius-control);margin:var(--space-2) 0;overflow:hidden}
+.hsec>summary{display:flex;align-items:center;gap:var(--space-3);min-height:56px;padding:var(--space-3) var(--space-4);cursor:pointer;list-style:none}
+.hsec>summary::-webkit-details-marker{display:none}
+.hsec>summary>span{flex:1;min-width:0}
+.hsec>summary b{display:block;font-weight:600;font-size:var(--text-base)}
+.hsec>summary small{display:block;color:var(--text-muted);font-size:var(--text-sm);margin-top:2px}
+.hsec>summary .ic{width:16px;height:16px;color:var(--text-muted);transition:transform var(--duration-fast) var(--ease-standard)}
+.hsec[open]>summary .ic{transform:rotate(90deg)}
+.hsec .help{padding:0 var(--space-4) var(--space-4)}
+.hsec .help dt:first-child{margin-top:0}
+.trow{display:flex;align-items:center;gap:var(--space-3);width:100%;min-height:60px;padding:var(--space-2) var(--space-1);margin-top:var(--space-2);border:0;border-bottom:1px solid var(--border-subtle);background:none;text-align:left;border-radius:0;
+  transition:background-color var(--duration-fast) var(--ease-standard)}
+.trow:active{background:var(--surface-muted)}
+.trow>span:not(.tdot){flex:1;min-width:0}
+.trow>.ic{width:16px;height:16px;color:var(--text-muted);transition:transform var(--duration-fast) var(--ease-standard)}
+.trow[aria-expanded="true"]>.ic{transform:rotate(90deg)}
+.tcrest{margin:var(--space-2) 0 var(--space-2) var(--space-1)}
+.trow b{display:block;font-weight:500;font-size:var(--text-base)}
+.trow small{display:block;color:var(--text-muted);font-size:var(--text-sm)}
+.tdot{position:relative;display:block;width:var(--control-height-md);height:var(--control-height-md);border-radius:50%;flex:none}
+.tdot::before{content:"";position:absolute;inset:6px;border-radius:50%;background:var(--c) center/cover no-repeat;box-shadow:inset 0 0 0 1px var(--border-strong)}
+.trow[aria-expanded="true"] .tdot::after{content:"";position:absolute;inset:1px;border-radius:50%;border:2px solid var(--accent)}
+.tpick{padding:var(--space-1) 0 var(--space-3)}
+.tpick+.imgrow{margin-top:0}
+.tocrow .tt{display:block;width:56px;height:36px;flex:none;border-radius:6px;overflow:hidden;background:#0D0F12}
+.tocrow .tt svg{display:block;width:100%;height:100%}
+.tocrow .tx{flex:1;min-width:0;display:flex;flex-direction:column}
+.tocrow .tx small{color:var(--text-muted);font-size:var(--text-xs);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tocrow.on .tx small{color:var(--accent-strong);opacity:.8}
 .help dt{font-weight:500;margin-top:var(--space-4)}
 .help dd{margin:var(--space-1) 0 0;color:var(--text-secondary);max-width:65ch}
 kbd{font:500 var(--text-xs)/1.5 var(--font-body);padding:0 6px;border-radius:6px;border:1px solid var(--border);background:var(--surface-muted)}
-textarea.json{width:100%;height:160px;font:400 var(--text-xs)/1.45 ui-monospace,Menlo,monospace;border-radius:var(--radius-control);border:1px solid var(--border-strong);background:var(--surface);color:var(--foreground);padding:var(--space-3)}
+textarea.json{width:100%;height:160px;font:400 var(--text-base)/1.45 var(--font-body);border-radius:var(--radius-control);border:1px solid var(--border-strong);background:var(--surface);color:var(--foreground);padding:var(--space-3)}
 
 /* full-screen pitch */
-#fbar{position:absolute;left:50%;bottom:var(--space-3);transform:translateX(-50%);display:none;align-items:center;gap:var(--space-1);padding:var(--space-1);
+#fbar{position:absolute;left:50%;bottom:calc(var(--space-3) + var(--sb,0px));transform:translateX(-50%);display:none;align-items:center;gap:var(--space-1);padding:var(--space-1);
   background:var(--surface-raised);border:1px solid var(--border-subtle);border-radius:var(--radius-pill);box-shadow:var(--shadow-floating);z-index:3}
 #fbar .cnt{font-weight:500;font-size:var(--text-sm);font-variant-numeric:tabular-nums;min-width:var(--control-height-md);text-align:center}
 #app.focus .top,#app.focus .bottom,#app.focus #dock{display:none}
 #app.focus #fbar{display:flex}
-#app.focus:not(.rail) #selbar{bottom:80px}
+#app.focus #stage{--sb:var(--sab)}
+#app.focus:not(.rail) #selbar{bottom:calc(80px + var(--sb,0px))}
+
+/* an empty slide says what to do next */
+#empty{position:absolute;left:calc((100% + var(--il) - var(--ir))/2);top:calc((100% + var(--it) - var(--ib) - var(--sb,0px))/2);transform:translate(-50%,-50%);width:min(320px,calc(100% - var(--il) - var(--ir) - 32px));
+  padding:var(--space-5);text-align:center;background:var(--surface-raised);border:1px solid var(--border-subtle);border-radius:var(--radius-panel);box-shadow:var(--shadow-floating);z-index:2;animation:fadeIn var(--duration-standard) var(--ease-standard)}
+#empty p{margin:0}
+#empty .et{font-weight:600;font-size:var(--text-base)}
+#empty .ed{margin-top:var(--space-1);color:var(--text-secondary);font-size:var(--text-sm)}
+#empty .btnrow{margin-top:var(--space-4)}
+#empty .btn{min-height:var(--control-height-md);padding:0 var(--space-4);font-size:var(--text-sm)}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+
+/* one popover for colours and kit, opened from the option row */
+#pop{position:absolute;left:50%;bottom:calc(var(--space-3) + var(--sb,0px));transform:translateX(-50%);z-index:4;display:flex;align-items:stretch;gap:var(--space-2);padding:var(--space-2);
+  max-width:calc(100% - var(--space-6));background:var(--surface-raised);border:1px solid var(--border-subtle);border-radius:var(--radius-panel);box-shadow:var(--shadow-floating);animation:rise var(--duration-spring) var(--ease-spring)}
+#pop>button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-width:56px;padding:0 var(--space-2);border:0;background:none;border-radius:calc(var(--radius-panel) - var(--space-2));font-weight:500;font-size:var(--text-xs)}
+#pop>button .ic{width:20px;height:20px}
+#pop>button:active{background:var(--surface-muted)}
+.kitgrid{display:grid;grid-template-columns:repeat(4,minmax(64px,76px));gap:var(--space-1)}
+.kitgrid button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;min-height:60px;padding:var(--space-1) 2px;border:0;border-radius:var(--radius-control);background:none;font-weight:500;font-size:var(--text-xs);line-height:1.15}
+.kitgrid button .ic{width:24px;height:24px}
+.kitgrid button[aria-checked="true"]{background:var(--accent-subtle);color:var(--accent-strong);box-shadow:inset 0 0 0 1px var(--accent)}
+
+/* Buttons that change bars with the screen: .ph only on an upright phone, .wd everywhere else. */
+.top .ph,#steps .ph{display:none}
+
+/* An upright phone: the title gets the width of the top bar. Undo and redo move down into the slide row, within thumb
+   reach; playback settings and Pitch move into the board menu. Option rows fit the screen: short labels, and icon-only
+   types with the chosen one named. */
+@media (max-width:699px) and (orientation:portrait){
+  .top .ph,#steps .ph{display:grid}
+  #steps .sep.ph{display:block}
+  .top .wd,#steps .wd{display:none}
+  .ttl small .dur,.ttl small .stt{display:none}
+  .ttl small span+span{margin-left:0}
+  #opts{gap:6px}
+  #opts .chipset{gap:6px}
+  #opts .chip{padding:0 var(--space-3)}
+  #opts .chip .lf{display:none}
+  #opts .chip .ls{display:inline}
+  #opts .chip.io:not([aria-checked="true"]),#opts .chip.ico{padding:0;width:var(--control-height-md);justify-content:center}
+  #opts .chip.io:not([aria-checked="true"]) .lb,#opts .chip.ico .lb{display:none}
+  #opts .sep{margin:0 2px}
+}
+@media (max-width:899px){.lgonly{display:none!important}}
+
+/* A phone on its side: the pitch takes the full height. Tools stand in a rail on the left; the title, slides and tool
+   options stand in a rail on the right; a selection opens in that right rail, off the pitch. */
 @media (orientation:landscape) and (max-height:560px){
-  #app{display:grid;grid-template-columns:auto minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;grid-template-areas:"dock top" "dock stage" "dock bottom"}
-  .top{grid-area:top;height:52px}
-  #stage{grid-area:stage}
-  .bottom{grid-area:bottom;display:flex;min-width:0}
-  #steps{flex:0 1 auto;max-width:48%;height:56px;border-right:1px solid var(--border-subtle)}
-  #opts{flex:1;border-top:0;height:56px;min-width:0}
-  #dock{grid-area:dock;flex-direction:column;justify-content:center;border-top:0;border-right:1px solid var(--border-subtle);padding:var(--space-1);width:76px;gap:2px}
+  #app{--rail-w:184px;display:grid;grid-template-columns:auto minmax(0,1fr) calc(var(--rail-w) + var(--sar));grid-template-rows:auto minmax(0,1fr);grid-template-areas:"dock stage top" "dock stage bottom";padding:0;background:var(--surface)}
+  #dock{grid-area:dock;flex-direction:column;justify-content:center;border-top:0;border-right:1px solid var(--border-subtle);width:calc(72px + var(--sal));gap:2px;
+    padding:calc(var(--space-1) + var(--sat)) var(--space-1) calc(var(--space-1) + var(--sab)) calc(var(--space-1) + var(--sal));overflow-y:auto;scrollbar-width:none}
   .tool{flex:none;max-width:none;min-height:46px}
+  #stage{grid-area:stage;--sb:var(--sab)}
+  .top{grid-area:top;height:auto;align-items:flex-start;gap:0;padding:calc(var(--space-2) + var(--sat)) calc(var(--space-1) + var(--sar)) var(--space-1) var(--space-1);border-left:1px solid var(--border-subtle)}
+  .brand{min-height:var(--control-height-md);padding:var(--space-1) var(--space-1) var(--space-1) var(--space-2)}
+  .ttl b{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;font-size:15px;line-height:1.25;overflow-wrap:anywhere}
+  .ttl small .dur,.ttl small .stt{display:none}
+  .ttl small span+span{margin-left:0}
+  .top .wd,#btnSessions{display:none}
+  .top .ph{display:grid}
+  .bottom{grid-area:bottom;display:flex;flex-direction:column;min-height:0;border-top:0;border-left:1px solid var(--border-subtle);padding:0 var(--sar) var(--sab) 0}
+  #steps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));justify-items:center;align-items:center;height:auto;padding:var(--space-1) var(--space-2) var(--space-2);gap:var(--space-1) 2px}
+  #steps .ph{display:grid}
+  #steps .sep,#steps .wd{display:none}
+  #steps .stepchips{grid-column:1/-1;grid-row:2;width:100%;justify-self:stretch;padding:2px 0}
+  #opts,#opts.mv{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:min-content;align-content:start;gap:var(--space-1);flex:1;min-height:0;height:auto;max-width:none;
+    padding:var(--space-2);overflow-x:hidden;overflow-y:auto;border-left:0;border-top:1px solid var(--border-subtle)}
+  #opts .chipset{display:contents}
+  #opts .sep{display:none}
+  #opts .chip{flex-direction:column;justify-content:center;gap:2px;min-height:52px;min-width:0;padding:var(--space-1) 2px;border-radius:var(--radius-control);font-size:var(--text-xs);line-height:1.15;white-space:normal;text-align:center}
+  #opts .chip .lf{display:none}
+  #opts .chip .ls{display:inline}
+  #opts .chip .caret{display:none}
+  #opts .chip.full,#opts .hint{grid-column:1/-1}
+  #opts .hint{min-width:0;padding:var(--space-1);font-size:var(--text-xs);-webkit-line-clamp:4}
+  /* the selection takes over the right rail */
+  #app:not(.focus) #selbar{position:fixed;top:0;bottom:0;right:0;left:auto;width:calc(var(--rail-w) + var(--sar));max-width:none;max-height:none;margin:0;transform:none;
+    display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:min-content;align-content:start;gap:2px;
+    padding:calc(var(--space-2) + var(--sat)) calc(var(--space-2) + var(--sar)) calc(var(--space-2) + var(--sab)) var(--space-2);
+    border:0;border-left:1px solid var(--border);border-radius:0;box-shadow:-8px 0 24px rgba(13,15,18,.08);background:var(--surface);overflow-x:hidden;overflow-y:auto;z-index:5;animation:riseR var(--duration-standard) var(--ease-standard)}
+  #app:not(.focus) #stage.moving #selbar{opacity:1;pointer-events:auto}
+  #app:not(.focus) #selbar button{min-width:0;width:auto;height:48px;padding:0 2px}
+  #app:not(.focus) #selbar.fadeB{-webkit-mask-image:linear-gradient(180deg,#000 calc(100% - 36px),transparent);mask-image:linear-gradient(180deg,#000 calc(100% - 36px),transparent)}
+  #app:not(.focus) #selbar .gcount{grid-row:1;grid-column:1;align-self:center;padding:0 var(--space-1);white-space:normal;line-height:1.2}
+  #app:not(.focus) #selbar .gdone{grid-row:1;grid-column:2}
+  #app:not(.focus) #selbar [data-act="del"],#app:not(.focus) #selbar [data-act="gdel"]{grid-column:2}
+  #app:not(.focus) #selbar .alpha{grid-column:1/-1;min-width:0;padding:var(--space-2) var(--space-1);gap:var(--space-2)}
+  #app:not(.focus) #selbar.wide>button{grid-column:1/-1}
+  #app:not(.focus) #selbar.pick{grid-template-columns:1fr;gap:var(--space-2)}
+  #app:not(.focus) #selbar .pickgrid{grid-template-columns:repeat(3,var(--control-height-md));justify-content:center;gap:var(--space-2)}
+  #app:not(.focus) #selbar.pick>button{height:52px}
+  #pop{left:auto;right:var(--space-2);transform:none;bottom:calc(var(--space-2) + var(--sb,0px));animation-name:riseR}
+  #app.focus{display:flex;padding:var(--sat) var(--sar) 0 var(--sal)}
   #sheet{max-height:94%}
-  #toast{top:calc(env(safe-area-inset-top,0px) + 60px)}
-  #app.focus{display:flex}
+  #toast{top:calc(var(--sat) + var(--space-3))}
 }
 @media (max-width:359px){
   #dock{gap:0}
@@ -493,7 +628,13 @@ textarea.json{width:100%;height:160px;font:400 var(--text-xs)/1.45 ui-monospace,
   .top{height:64px;padding:0 var(--space-3)}
   #dock{justify-content:center;gap:var(--space-2)}
   .tool{max-width:96px}
-  #toast{top:calc(env(safe-area-inset-top,0px) + 76px)}
+  #toast{top:calc(var(--sat) + 76px)}
+}
+/* Wide screens: slides and tool options share one row, so the pitch keeps the height. */
+@media (min-width:1000px) and (min-height:561px){
+  .bottom{display:flex;align-items:stretch}
+  #steps{flex:1 1 auto;min-width:0}
+  #opts{flex:0 1 auto;max-width:calc(100% - 320px);border-top:0;border-left:1px solid var(--border-subtle)}
 }
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{transition:none!important;animation:none!important}}
 </style>
@@ -506,10 +647,11 @@ textarea.json{width:100%;height:160px;font:400 var(--text-xs)/1.45 ui-monospace,
       <span class="ttl"><b id="ttlMain">Untitled board</b><small id="ttlSub"></small></span><span class="vh">, edit session details</span>
     </button>
     <button class="ib" id="btnSessions" aria-label="Sessions" title="Sessions"></button>
-    <button class="ib" id="btnUndo" aria-label="Undo"></button>
-    <button class="ib" id="btnRedo" aria-label="Redo"></button>
-    <button class="ib" id="btnPitch" aria-label="Pitch and view"></button>
-    <button class="ib" id="btnMenu" aria-label="Board menu"></button>
+    <button class="ib wd" id="btnUndo" aria-label="Undo" title="Undo"></button>
+    <button class="ib wd" id="btnRedo" aria-label="Redo" title="Redo"></button>
+    <button class="ib wd" id="btnPitch" aria-label="Pitch and view" title="Pitch and view"></button>
+    <button class="ib ph" id="btnFocusTop" aria-label="Hide toolbars" title="Full-screen pitch"></button>
+    <button class="ib" id="btnMenu" aria-label="Board menu" title="Board menu"></button>
   </header>
   <main id="stage">
     <div id="mediaLayer" aria-hidden="true"><video playsinline muted preload="auto"></video><img alt=""></div>
@@ -530,8 +672,10 @@ textarea.json{width:100%;height:160px;font:400 var(--text-xs)/1.45 ui-monospace,
     <div id="mmsg" role="status" hidden></div>
     <div id="vbar" role="group" aria-label="Video" hidden></div>
     <div id="selbar" role="group" hidden></div>
-    <div id="zoombar" role="group" aria-label="Slide view"><button class="ib" data-z="out" aria-label="Zoom out"></button><button class="zlab" data-z="fit">100%</button><button class="ib" data-z="in" aria-label="Zoom in"></button></div>
+    <div id="zoombar" role="group" aria-label="Slide view"><button class="ib" data-z="out" aria-label="Zoom out"></button><button class="zlab" data-z="fit">Fit</button><button class="ib" data-z="in" aria-label="Zoom in"></button></div>
     <div id="fbar" role="group" aria-label="Playback"></div>
+    <div id="empty" role="group" aria-labelledby="emptyT" hidden><p class="et" id="emptyT">This slide is empty</p><p class="ed">Put a team on it, or draw runs and passes.</p><div class="btnrow"><button class="btn" data-empty="players">Add players</button><button class="btn ghost" data-empty="draw">Draw</button></div></div>
+    <div id="pop" role="dialog" hidden></div>
   </main>
   <section class="bottom" aria-label="Slides and tool options">
     <div id="steps"></div>
@@ -573,7 +717,8 @@ function rgbToHex(r, g, b) { return '#' + [r, g, b].map(v => Math.round(clamp(v,
 function mix(h, t, a) { const x = hexToRgb(h), y = hexToRgb(t); return rgbToHex(x[0] + (y[0] - x[0]) * a, x[1] + (y[1] - x[1]) * a, x[2] + (y[2] - x[2]) * a); }
 const lighten = (h, a) => mix(h, '#ffffff', a), darken = (h, a) => mix(h, '#000000', a);
 function lum(h) { const [r, g, b] = hexToRgb(h).map(v => { v /= 255; return v <= .03928 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }); return .2126 * r + .7152 * g + .0722 * b; }
-const inkOn = h => lum(h) > .4 ? '#10151C' : '#FFFFFF';
+// Label ink: whichever of dark or white contrasts more with the token (dark wins from luminance .196, so red and orange get dark labels).
+const inkOn = h => lum(h) > .196 ? '#10151C' : '#FFFFFF';
 const okColor = c => (typeof c === 'string' && /^#[0-9a-fA-F]{6}$/.test(c)) ? c.toUpperCase() : null;
 const FONT = '"Inter",ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
 const DISPLAY_FONT = '"Geist","Inter",ui-sans-serif,system-ui,sans-serif';
@@ -622,7 +767,18 @@ document.addEventListener('keydown', e => {
 const radio = on => `role="radio" aria-checked="${!!on}" tabindex="${on ? 0 : -1}" data-rove`;
 const CNAME = { '#FFFFFF': 'White', '#FFD23F': 'Yellow', '#2EE6D6': 'Aqua', '#FF4D5E': 'Red', '#FF8A1F': 'Orange', '#7CE38B': 'Green', '#4D8BFF': 'Blue', '#B48CFF': 'Violet', '#1A1A1A': 'Black',
   '#F0435A': 'Red', '#FF7A1A': 'Orange', '#8FE3A0': 'Mint', '#27C5B7': 'Teal', '#35D3E3': 'Cyan', '#2F6FE0': 'Blue', '#26455F': 'Navy', '#7B4FD6': 'Violet', '#F4F4F0': 'White' };
-const cname = c => CNAME[c] || c;
+// Colours outside the palettes (theme defaults, imported boards) still get a plain name, from their hue and lightness.
+function cname(c) {
+  if (!c) return '';
+  const k = String(c).toUpperCase(); if (CNAME[k]) return CNAME[k];
+  if (!/^#[0-9A-F]{6}$/.test(k)) return c;
+  const [r, g, b] = hexToRgb(k).map(v => v / 255), mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn;
+  const sat = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1));
+  if (sat < .15) return l > .85 ? 'White' : l < .15 ? 'Black' : 'Grey';
+  let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = (h * 60 + 360) % 360;
+  const base = h < 15 || h >= 345 ? 'Red' : h < 40 ? 'Orange' : h < 65 ? 'Yellow' : h < 160 ? 'Green' : h < 185 ? 'Teal' : h < 200 ? 'Cyan' : h < 250 ? 'Blue' : h < 290 ? 'Violet' : 'Pink';
+  return l < .3 && base === 'Blue' ? 'Navy' : l < .3 ? 'Dark ' + base.toLowerCase() : l > .78 ? 'Light ' + base.toLowerCase() : base;
+}
 
 /* ---------- icons ---------- */
 const ICON = {
@@ -701,7 +857,12 @@ const ICON = {
   select: '<rect x="3.5" y="3.5" width="17" height="17" rx="2" stroke-dasharray="3 2.4"/><path d="m10 9 7 3-3 1.2L12.8 17z" fill="currentColor"/>',
   image: '<rect x="3.5" y="4.5" width="17" height="15" rx="2"/><circle cx="9" cy="10" r="1.8"/><path d="m4 18 5-5 3.5 3.5L16 13l4.5 4.5"/>',
   share: '<path d="M12 15V4M8 8l4-4 4 4"/><path d="M6 12v7h12v-7"/>',
-  sessions: '<rect x="3.5" y="7.5" width="13" height="12" rx="2"/><path d="M7.5 4.5h11a2 2 0 0 1 2 2v9"/>',
+  sessions: '<path d="M3.5 7a2 2 0 0 1 2-2h3.8a2 2 0 0 1 1.5.7l1.3 1.5h6.4a2 2 0 0 1 2 2v8.3a2 2 0 0 1-2 2h-13a2 2 0 0 1-2-2z"/><path d="M3.5 10.5h17"/>',
+  formation: '<circle cx="12" cy="20" r="1.5" fill="currentColor" stroke="none"/><circle cx="4.8" cy="15" r="1.5" fill="currentColor" stroke="none"/><circle cx="9.6" cy="15.8" r="1.5" fill="currentColor" stroke="none"/><circle cx="14.4" cy="15.8" r="1.5" fill="currentColor" stroke="none"/><circle cx="19.2" cy="15" r="1.5" fill="currentColor" stroke="none"/><circle cx="7.2" cy="10" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="10.8" r="1.5" fill="currentColor" stroke="none"/><circle cx="16.8" cy="10" r="1.5" fill="currentColor" stroke="none"/><circle cx="6" cy="4.6" r="1.5" fill="currentColor" stroke="none"/><circle cx="12" cy="4" r="1.5" fill="currentColor" stroke="none"/><circle cx="18" cy="4.6" r="1.5" fill="currentColor" stroke="none"/>',
+  link: '<path d="M10.2 13.8a3.9 3.9 0 0 0 5.5 0l3.1-3.1a3.9 3.9 0 0 0-5.5-5.5l-1.2 1.2"/><path d="M13.8 10.2a3.9 3.9 0 0 0-5.5 0l-3.1 3.1a3.9 3.9 0 0 0 5.5 5.5l1.2-1.2"/>',
+  unlink: '<path d="m15.5 12.3 3.3-3.3a3.9 3.9 0 0 0-5.5-5.5L10 6.8"/><path d="M8.5 11.7 5.2 15a3.9 3.9 0 0 0 5.5 5.5l3.3-3.3"/><path d="M4 4l2.2 2.2M20 20l-2.2-2.2"/>',
+  swap: '<path d="M5 8h13.5"/><path d="m15.5 5 3 3-3 3"/><path d="M19 16H5.5"/><path d="m8.5 13-3 3 3 3"/>',
+  caret: '<path d="m7.5 10 4.5 4.5 4.5-4.5"/>',
   zin: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2M8 11h6M11 8v6"/>',
   zout: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2M8 11h6"/>'
 };
@@ -909,12 +1070,20 @@ const T = () => stageIsMedia() ? MTHEME : THEMES[doc.theme] || THEMES.neon;
 const items = () => doc.steps[doc.cur].items;
 const getItem = id => items().find(i => i.id === id);
 const mapNow = () => new Map(items().map(i => [i.id, i]));
-const tokenR = () => 1.7 * doc.size * (PJ ? 1.12 : 1);
+// Tokens are sized in pitch metres, then kept readable on small screens: at Medium a player is never under 26 px across
+// (other sizes keep their proportion to it), nothing is under 24 px, and every token takes a 44 px tap. scrPx is the
+// screen pixels per metre at the current view; exports and thumbnails draw at life size (printing).
+let scrPx = 0, printing = false;
+const scrM = px => !printing && scrPx ? px / scrPx : 0;
+const tokenK = () => !printing && scrPx ? clamp(13 / (1.7 * (PJ ? 1.12 : 1) * scrPx), 1, 2.6) : 1;
+const tokenR0 = () => 1.7 * doc.size * (PJ ? 1.12 : 1);
+const tokenR = () => Math.max(tokenR0() * tokenK(), scrM(12));
+const tokHit = r => Math.max(r * 1.6, 3, scrM(22));
 // Below half size (small training grids) the ball and the drawings shrink with the players.
 // The ball stays a little over half a token across at every token size, as a real ball is next to a player.
-const ballR = () => Math.min(doc.size >= .5 ? .62 + .28 * doc.size : .76 * doc.size / .5 * .82, tokenR() * .55);
-// Its touch target follows its size, so it no longer covers the player it sits beside.
-const ballHit = () => f(Math.max(ballR() * 1.9, Math.min(2.4, tokenR() * .9)));
+const ballR = () => Math.min(Math.max((doc.size >= .5 ? .62 + .28 * doc.size : .76 * doc.size / .5 * .82) * tokenK(), scrM(5.5)), tokenR() * .55);
+// A 44 px touch target like every token; where it overlaps the player beside it, the nearer centre wins (nearestToken).
+const ballHit = () => f(Math.max(ballR() * 1.9, Math.min(2.4, tokenR() * .9), scrM(22)));
 const drawK = () => doc.size >= .5 ? .75 + .25 * doc.size : .875 * Math.pow(doc.size / .5, 1.2);
 const teamColor = k => doc.teams[k] || T()[k];
 const crot = () => portrait && !PJ ? 90 : 0;
@@ -1012,7 +1181,7 @@ function applyView() {
   let vb, tr = '';
   if (venue) {
     PJ = makeProj(p, camOverride != null ? camOverride : doc.cam);
-    const b = projBounds(PJ, r), top = tokenR() * 2.3 + 1.5;
+    const b = projBounds(PJ, r), top = tokenR0() * 2.3 + 1.5;
     vb = [b.x1 - 1.5, b.y1 - top, b.w + 3, b.h + top + 1.5];
   } else {
     PJ = null;
@@ -1057,7 +1226,12 @@ function vbForView(v, base = baseVB) {
   c = { x: clamp(c.x, bx, bx + bw), y: clamp(c.y, by, by + bh) };
   return [c.x - w / 2, c.y - h / 2, w, h];
 }
-function setVB(vb) { const s = vb.map(f).join(' '); pitchSvg.setAttribute('viewBox', s); itemSvg.setAttribute('viewBox', s); placeMedia(); }
+function setVB(vb) {
+  const s = vb.map(f).join(' '); pitchSvg.setAttribute('viewBox', s); itemSvg.setAttribute('viewBox', s); placeMedia();
+  // Screen pixels per metre: when it changes enough to change a token's drawn size, the tokens are redrawn.
+  const bx = itemSvg.getBoundingClientRect(), px = bx.width && vb[2] && vb[3] ? Math.min(bx.width / vb[2], bx.height / vb[3]) : 0;
+  if (px && Math.abs(px - scrPx) > scrPx * .004) { const r0 = tokenR(); scrPx = px; if (Math.abs(tokenR() - r0) > r0 * .01 && !playing && stageI == null) scheduleRender(); }
+}
 function applyCam() { if (!baseVB) return; syncStage(); setVB(vbForView(dispView || viewOf(stageIdx()))); updateZoomBar(); }
 // Zoom interpolates in log space so a 1× to 4× move feels even all the way.
 const lerpView = (a, b, t) => ({ x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t, z: Math.exp(Math.log(a.z) + (Math.log(b.z) - Math.log(a.z)) * t) });
@@ -1158,7 +1332,8 @@ function layoutOverlays(skipFit) {
 function updateZoomBar() {
   const zb = $('#zoombar'); if (!zb || !baseVB) return;
   const z = (dispView || viewOf(doc.cur)).z, pc = Math.round(z * 100), lab = zb.querySelector('[data-z="fit"]');
-  if (lab) { lab.textContent = pc + '%'; lab.setAttribute('aria-label', `Slide zoom ${pc}%. Show the whole pitch`); }
+  // "Fit" says what the button does; the zoom level is in its label and tooltip.
+  if (lab) { lab.textContent = 'Fit'; lab.disabled = Math.abs(z - 1) < .005; lab.setAttribute('aria-label', `Slide zoom ${pc}%. Show the whole pitch`); lab.title = `Zoom ${pc}%. Show the whole pitch (0)`; }
   const zi = zb.querySelector('[data-z="in"]'), zo = zb.querySelector('[data-z="out"]');
   if (zi) zi.disabled = z >= ZMAX - .001; if (zo) zo.disabled = z <= ZMIN + .001;
   if (focusMode && Math.round(z * 100) !== fbarZ) updateFbar();
@@ -1465,7 +1640,7 @@ function textBox(it) {
 function isLifted(id) { return !!(drag && drag.moved && ((drag.kind === 'move' && drag.id === id) || (drag.kind === 'gmove' && group.has(id)))); }
 const liftShadow = r => `<ellipse cy="${f(r * .42)}" rx="${f(r * 1.04)}" ry="${f(r * .84)}" fill="#000" opacity=".3"/>`;
 function labelText(s, r, fill, outline, sw = .14) {
-  const n = [...s].length, fs = r * (n <= 1 ? 1.15 : n === 2 ? 1.0 : n === 3 ? .8 : .62);
+  const n = [...s].length, fs = Math.max(r * (n <= 1 ? 1.15 : n === 2 ? 1.0 : n === 3 ? .8 : .62), n <= 3 ? Math.min(scrM(11), r * 1.15) : 0);
   return `<text font-size="${f(fs)}" dy="${f(fs * .35)}" fill="${fill}" ${TXT}${outline ? ` paint-order="stroke" stroke="${outline}" stroke-width="${f(fs * sw)}" stroke-linejoin="round"` : ''}>${esc(s)}</text>`;
 }
 function teamImgKey(it) {
@@ -1505,7 +1680,7 @@ function drawJersey(it) {
   const numTxt = !ik && doc.labels !== 'none' && it.num != null ? String(it.num) : '';
   const above = it.name || (doc.labels === 'label' ? (it.label || '') : '');
   const gy = r * .9;
-  let g = `<circle r="${f(Math.max(r * 1.6, 3))}" fill="transparent"/>`;
+  let g = `<circle r="${f(tokHit(r))}" fill="transparent"/>`;
   if (it.hl) g += `<ellipse cy="${f(gy)}" rx="${f(r * 1.95)}" ry="${f(r * .66)}" fill="#FFD23F" fill-opacity=".2" stroke="#FFD23F" stroke-width=".16"/>`;
   g += `<ellipse cy="${f(gy)}" rx="${f(r * (lift ? 1.22 : 1.05))}" ry="${f(r * (lift ? .42 : .36))}" fill="url(#vShadow)"/>`;
   g += `<g transform="translate(0 ${f(-up)})">`;
@@ -1549,7 +1724,7 @@ function drawPlayer(it, defs) {
   const isB = it.team === 'b' || it.team === 'gkB';
   const ik = teamImgKey(it), full = labelFor(it), under = doc.labelPos === 'under';
   const lab = under || ik ? '' : full;
-  let g = `<circle r="${f(Math.max(r * 1.6, 3))}" fill="transparent"/>`;
+  let g = `<circle r="${f(tokHit(r))}" fill="transparent"/>`;
   if (it.hl) g += `<circle r="${f(r * 2)}" fill="#FFE14D" opacity=".26"/><circle r="${f(r * 2)}" fill="none" stroke="#FFE14D" stroke-width=".16" opacity=".85"/>`;
   const lift = isLifted(it.id), ph = photoOf(it);
   if (ph) {
@@ -1616,7 +1791,7 @@ function drawKit(it) {
   const rot = upright ? crot() : (it.rot || 0);
   // Kit can be drawn smaller or larger than life-size icons, so a 5 x 5 m grid keeps its cones in proportion.
   const sc = it.size > 0 ? clamp(it.size, .2, 3) : 1, sz = sc !== 1 ? `<g transform="scale(${f(sc)})">${inner}</g>` : inner;
-  return `<g data-id="${it.id}" transform="${upright ? atT(it.x, it.y) : atT(it.x, it.y, it.rot || 0, false)}"${op(it)}><circle r="${f(kitHit(k) * Math.max(sc, .6))}" fill="transparent"/>${sz}</g>`;
+  return `<g data-id="${it.id}" transform="${upright ? atT(it.x, it.y) : atT(it.x, it.y, it.rot || 0, false)}"${op(it)}><circle r="${f(Math.max(kitHit(k) * Math.max(sc, .6), scrM(22)))}" fill="transparent"/>${sz}</g>`;
 }
 function drawArrow(it, map) {
   const t = T(), st = it.style || 'pass', c = it.color || (st === 'run' ? (t.runc || t.draw) : t.draw);
@@ -1777,7 +1952,8 @@ function handle(x, y, h, small) {
 // A small padlock on each locked item while editing. Never drawn in playback or exports.
 function lockBadges(map) {
   if (focusMode) return '';
-  const tr = tokenR(), br = clamp(tr * .5, .32, 1.2), k = br * 2 / 24;
+  // At least 16 px across on screen, so a padlock reads as a padlock and not a speck.
+  const tr = tokenR(), br = Math.max(clamp(tr * .5, .32, 1.2), scrM(8)), k = br * 2 / 24, outline = tool === 'move' && !playing;
   const glyph = `<circle r="${f(br)}" fill="rgba(14,18,24,.82)" stroke="#fff" stroke-opacity=".55" stroke-width="${f(br * .1)}"/><g transform="scale(${k.toFixed(4)}) translate(-12 -12.6)" fill="none" stroke="#fff" stroke-width="2.4" stroke-linecap="round"><rect x="6.6" y="11" width="10.8" height="8" rx="1.6" fill="#fff" stroke="none"/><path d="M9 11V8.6a3 3 0 0 1 6 0V11"/></g>`;
   let s = '';
   for (const it of map.values()) {
@@ -1794,6 +1970,12 @@ function lockBadges(map) {
     else if (it.type === 'text') { const b = textBox(it); x = it.x; y = it.y; ox = b.w / 2; oy = b.h / 2; }
     else { const b = itemBBox(it, map); x = b.x2 - br * 1.4; y = b.y1 + br * 1.4; }
     if (!isFinite(x) || !isFinite(y)) continue;
+    // While moving things, locked items also get a faint outline, so it's clear what will stay put.
+    if (outline) {
+      const ln = `fill="none" stroke="${T().dark ? '#fff' : '#10151C'}" stroke-opacity=".38" stroke-width="${f(Math.max(.12, scrM(1.2)))}" stroke-dasharray="${f(Math.max(.35, scrM(3)))} ${f(Math.max(.3, scrM(3)))}" pointer-events="none"`;
+      if (it.type === 'player' || it.type === 'ball' || it.type === 'kit') { const v = PP(it.x, it.y), rr = (it.type === 'player' ? (it.spot ? 1 : tr) + .45 : it.type === 'ball' ? ballR() + .4 : kitHit(it.kind) * (it.size > 0 ? clamp(it.size, .2, 3) : 1) * .6 + .3) * v.s; s += `<circle cx="${f(v.x)}" cy="${f(v.y)}" r="${f(rr)}" ${ln}/>`; }
+      else if (it.type !== 'arrow') { const b = itemBBox(it, map); s += PJ ? `<path d="${gD(rectPts(b.x1 - .4, b.y1 - .4, b.x2 + .4, b.y2 + .4))}Z" ${ln}/>` : `<rect x="${f(b.x1 - .4)}" y="${f(b.y1 - .4)}" width="${f(b.x2 - b.x1 + .8)}" height="${f(b.y2 - b.y1 + .8)}" rx=".5" ${ln}/>`; }
+    }
     s += `<g transform="${atT(x, y)}" pointer-events="none" opacity=".92"><g transform="translate(${f(ox)} ${f(-oy)})">${glyph}</g></g>`;
   }
   return s;
@@ -1913,6 +2095,7 @@ function drawBench(bench) {
   return s;
 }
 function renderItems(list, o = {}) {
+  if (o.print) { printing = true; try { return renderItems(list, { ...o, print: false }); } finally { printing = false; } }
   syncStage();
   renderTeamDefs();
   if (o.bench !== false) {
@@ -2378,12 +2561,29 @@ function applyFormation(side, doCommit = true) {
 
 /* ---------- pointer ---------- */
 function tokenAt(e, exclude, playersOnly) {
-  const els = document.elementsFromPoint(e.clientX, e.clientY);
-  for (const el of els) {
-    const g = el.closest && el.closest('#items [data-id]');
-    if (g && g.dataset.id !== exclude) { const it = getItem(g.dataset.id); if (it && (it.type === 'player' || (!playersOnly && it.type === 'ball'))) return it; }
+  return nearestToken(e, it => it.id !== exclude && (it.type === 'player' || (!playersOnly && it.type === 'ball')), true);
+}
+// The unlocked token whose drawn disc (not its larger tap target) is under the point, nearest first.
+function tokenOn(p) {
+  let best = null, bd = Infinity;
+  for (const it of items()) {
+    if (it.lk || !LINKABLE[it.type]) continue;
+    const r = it.type === 'player' ? (it.spot ? 1 : tokenR()) : it.type === 'ball' ? ballR() : kitHit(it.kind) * (it.size > 0 ? clamp(it.size, .2, 3) : 1) * .6;
+    const d = Math.hypot(it.x - p.x, it.y - p.y); if (d <= r * 1.05 && d < bd) { bd = d; best = it; }
   }
-  return null;
+  return best;
+}
+// Token tap targets are 44 px, so neighbours' targets overlap: of every token whose target is under the finger,
+// the one whose centre is nearest wins, not the one drawn last.
+function nearestToken(e, ok, withLocked) {
+  const p = toPitch(e), seen = new Set(); let best = null, bd = Infinity;
+  for (const el of document.elementsFromPoint(e.clientX, e.clientY)) {
+    const g = el.closest && el.closest('#items [data-id]'); if (!g || seen.has(g.dataset.id)) continue; seen.add(g.dataset.id);
+    const it = getItem(g.dataset.id);
+    if (!it || !(it.type === 'player' || it.type === 'ball' || it.type === 'kit') || (it.lk && !withLocked) || !ok(it)) continue;
+    const d = Math.hypot(it.x - p.x, it.y - p.y); if (d < bd) { bd = d; best = it; }
+  }
+  return best;
 }
 function anyAt(e) { const el = document.elementFromPoint(e.clientX, e.clientY); const g = el && el.closest && el.closest('#items [data-id]'); const it = g ? getItem(g.dataset.id) : null; return it && it.lk ? freeUnder(e, it) : it; }
 /* ---------- locks: a locked item stays on the board and plays, but taps, drags and selections pass through it ---------- */
@@ -2493,8 +2693,11 @@ function onDown(e) {
   const p = toPitch(e);
   const hEl = e.target.closest('[data-h]'), iEl = e.target.closest('#items [data-id]');
   let hit = iEl ? getItem(iEl.dataset.id) : null, lockHit = null;
-  // Arrows and shapes may still start from a locked player; everything else looks through locked items.
-  if (hit && hit.lk && tool !== 'arrow' && tool !== 'shape') { lockHit = hit; hit = freeUnder(e, hit); }
+  // Of the tokens whose 44 px targets are under the finger, the nearest centre is the one pressed, locked or not.
+  if (hit && LINKABLE[hit.type]) { const n = nearestToken(e, () => true, true); if (n) hit = n; }
+  // Arrows and shapes may still start from a locked player; everything else looks through locked items. A locked
+  // token passes the press only to a token drawn right there (a player under a locked ball), never to a neighbour.
+  if (hit && hit.lk && tool !== 'arrow' && tool !== 'shape') { lockHit = hit; hit = LINKABLE[hit.type] ? tokenOn(p) : freeUnder(e, hit); }
   const hadSel = !!(sel || group.size);
   try { itemSvg.setPointerCapture(e.pointerId); } catch (_) {}
   const base = { pid: e.pointerId, start: p, moved: false, sx: e.clientX, sy: e.clientY };
@@ -2981,10 +3184,13 @@ const TOOLS = [['move', 'Move'], ['player', 'Players'], ['arrow', 'Arrows'], ['s
 function renderDock() {
   setHTML($('#dock'), TOOLS.map(([k, l], i) => `<button class="tool" ${radio(tool === k)} data-tool="${k}" title="${l} (${i + 1})">${icon(k)}<span>${l}</span></button>`).join(''));
 }
+// Each tool explains itself once, the first time it is picked, instead of a hint that sits in its option row.
+const HINTS = { player: 'Tap the pitch to add a player. Formation puts out a whole team.', arrow: 'Drag from a player to draw. Link joins two players with a line that follows them.', shape: 'Drag to draw a zone. With Shape, tap the corners; tap a player to pin a corner to them.', kit: 'Tap the pitch to place kit. The kit button switches between cones, goals and more.', text: 'Tap the pitch to add text.', erase: 'Tap or swipe over items to remove them.' };
+function coach(k) { if (!HINTS[k]) return; const seen = store.get('hs.coach') || {}; if (seen[k]) return; seen[k] = 1; store.set('hs.coach', seen); toast(HINTS[k]); }
 function setTool(k) {
   if (polyDraft && k !== 'shape') polyDraft = null;
   tool = k; if (k === 'erase') { sel = null; selMode = null; }
-  renderDock(); updateOpts(); renderAll();
+  renderDock(); updateOpts(); renderAll(); coach(k);
 }
 $('#dock').addEventListener('click', e => { const b = e.target.closest('[data-tool]'); if (b) setTool(b.dataset.tool); });
 
@@ -3006,45 +3212,57 @@ document.addEventListener('input', e => {
   persist(); cancelAnimationFrame(camRaf);
   camRaf = requestAnimationFrame(() => { applyView(); renderPitch(); renderItemsNow(); });
 });
+// Each tool's options fit one row on a phone: its types (icon-only on an upright phone, with the chosen one named),
+// then one Colour chip that opens the shared colour popover. Kit opens a 4-column grid. Move has no row: its actions
+// are in the board menu, so the pitch gets the height (in the sideways rail they stay, as there is room).
+const SHORT = { a: 'A', b: 'B', gkA: 'GK A', gkB: 'GK B', shadow: 'Shadow' };
 function updateOpts() {
-  const t = T();
-  const chip = (key, val, label, ic, pre = '') => `<button class="chip" ${radio(sub[key] === val)} data-sub="${key}" data-val="${val}">${pre}${ic ? icon(ic) : ''}<span>${label}</span></button>`;
+  const t = T(), el = $('#opts');
+  const lab = (k, l) => SHORT[k] ? `<span class="lb"><span class="lf">${l}</span><span class="ls">${SHORT[k]}</span></span>` : `<span class="lb">${l}</span>`;
+  const chip = (key, val, label, ic, pre = '', cls = '') => `<button class="chip${cls}" ${radio(sub[key] === val)} data-sub="${key}" data-val="${val}" aria-label="${label}" title="${label}">${pre}${ic ? icon(ic) : ''}${lab(val, label)}</button>`;
   const set = (label, inner) => `<div class="chipset" role="radiogroup" aria-label="${label}" data-roving="select">${inner}</div>`;
   const def = { arrow: t.draw, shape: t.draw, text: t.text };
-  const sws = (key, label) => `<div class="sws" role="radiogroup" aria-label="${label}" data-roving="select">${PALETTE.map(c => `<button class="sw" ${radio((pcolor[key] || def[key]) === c)} data-pc="${key}" data-c="${c}" style="--c:${c}" aria-label="${cname(c)}"></button>`).join('')}</div>`;
-  const sep = '<span class="sep"></span>';
-  let h = '';
+  const colourChip = (key, label) => { const c = pcolor[key] || def[key]; return `<button class="chip ico ccol" data-popc="${key}" aria-haspopup="dialog" aria-label="${label}: ${cname(c)}" title="${label}"><i class="dot" style="--c:${c}"></i><span class="lb">Colour</span></button>`; };
+  const sep = '<span class="sep" aria-hidden="true"></span>';
+  let h = '', cls = '';
   switch (tool) {
     case 'move':
-      if (lastBench.size) h = `<span class="hint">${lastBench.size} parked on the edge.</span>` + (doc.view !== 'full' ? `<button class="chip" data-squeeze="1">${icon('squeeze')}<span>Squeeze in</span></button>` : '') + `<button class="chip" data-view="full">${icon('pitch')}<span>Show full pitch</span></button>`;
+      if (lastBench.size) h = `<span class="hint">${lastBench.size} parked off the view.</span>` + (doc.view !== 'full' ? `<button class="chip" data-squeeze="1">${icon('squeeze')}<span class="lb">Squeeze in</span></button>` : '') + `<button class="chip" data-view="full">${icon('pitch')}<span class="lb">Full pitch</span></button>`;
       else {
         const nl = lockedIds().length, ns = setupIds(false).length;
-        h = `<button class="chip" data-selall="1">${icon('select')}<span>Select all</span></button>` + (ns ? `<button class="chip" data-locksetup="1">${icon('lock')}<span>Lock set-up</span></button>` : '') + (nl ? `<button class="chip" data-unlockall="1">${icon('unlock')}<span>Unlock all (${nl})</span></button>` : '') + `<span class="hint">Drag to move. Drag on empty grass to select several.</span>`;
+        h = (items().some(i => !i.lk) ? `<button class="chip" data-selall="1">${icon('select')}<span class="lb">Select all</span></button>` : '') + (ns ? `<button class="chip" data-locksetup="1">${icon('lock')}<span class="lb">Lock set-up</span></button>` : '') + (nl ? `<button class="chip" data-unlockall="1">${icon('unlock')}<span class="lb">Unlock all (${nl})</span></button>` : '');
+        cls = 'mv';
       }
       break;
     case 'player':
-      h = set('Side', TEAMKEYS.map(([k, l]) => { const im = teamImgKey({ team: k }); return chip('player', k, l, null, im ? `<i class="dot img" style="--c:${teamColor(k)};background-image:url('${doc.teamImg[im].src}')"></i>` : `<i class="dot" style="--c:${teamColor(k)}"></i>`); }).join('')) + sep + `<button class="chip" data-open="formation">${icon('player')}<span>Set formation</span></button>` + sep + sizeSlider('szchip'); break;
-    case 'arrow': h = set('Arrow type', ARROWS.map(([k, l]) => chip('arrow', k, l, k)).join('')) + sep + sws('arrow', 'Arrow colour'); break;
+      h = set('Side', TEAMKEYS.map(([k, l]) => { const im = teamImgKey({ team: k }); return chip('player', k, l, null, im ? `<i class="dot img" style="--c:${teamColor(k)};background-image:url('${doc.teamImg[im].src}')"></i>` : `<i class="dot" style="--c:${teamColor(k)}"></i>`); }).join(''))
+        + sep + `<button class="chip ico" data-open="formation" aria-label="Set formation" title="Set formation">${icon('formation')}<span class="lb">Formation</span></button>`; break;
+    case 'arrow': h = set('Arrow type', ARROWS.map(([k, l]) => chip('arrow', k, l, k, '', ' io')).join('')) + sep + colourChip('arrow', 'Arrow colour'); break;
     case 'shape':
-      if (polyDraft) h = `<button class="chip act" data-poly="done">${icon('check')}<span>Finish shape</span></button><button class="chip" data-poly="cancel"><span>Cancel shape</span></button><span class="hint">Tap corners. Tap a player to pin a corner to them.</span>`;
-      else h = set('Zone type', SHAPES.map(([k, l]) => chip('shape', k, l, k === 'zone' ? 'zone' : k)).join('')) + sep + `<button class="chip" aria-pressed="${hatch}" data-toggle="hatch">${icon('hatch')}<span>Hatched</span></button>` + sep + sws('shape', 'Zone colour');
+      if (polyDraft) { h = `<button class="chip act" data-poly="done">${icon('check')}<span class="lb">Finish shape</span></button><button class="chip" data-poly="cancel">${icon('close')}<span class="lb">Cancel</span></button>`; break; }
+      h = set('Zone type', SHAPES.map(([k, l]) => chip('shape', k, l, k === 'zone' ? 'zone' : k, '', ' io')).join('')) + sep
+        + `<button class="chip ico" aria-pressed="${hatch}" data-toggle="hatch" aria-label="Hatched" title="Hatched">${icon('hatch')}<span class="lb">Hatched</span></button>` + colourChip('shape', 'Zone colour');
       break;
-    case 'kit': h = set('Kit', ['ball', ...KITS].map(k => chip('kit', k, KITNAME[k], k)).join('')); break;
-    case 'text': h = set('Text style', chip('text', 'box', 'Label box', 'box') + chip('text', 'plain', 'Plain', 'plain')) + sep + sws('text', 'Text colour'); break;
-    case 'erase': h = `<span class="hint">Tap or swipe over items to remove them.</span><button class="chip" data-clear="draw"><span>Clear drawings</span></button><button class="chip" data-clear="all"><span>Clear slide</span></button>`; break;
+    case 'kit': { const k = sub.kit; h = `<button class="chip full" data-popk="1" aria-haspopup="dialog" aria-label="Kit: ${KITNAME[k]}. Choose kit">${icon(k)}<span class="lb">${KITNAME[k]}</span>${icon('caret').replace('class="ic"', 'class="ic caret"')}</button><span class="hint">Tap the pitch to place it.</span>`; break; }
+    case 'text': h = set('Text style', chip('text', 'box', 'Label box', 'box') + chip('text', 'plain', 'Plain', 'plain')) + sep + colourChip('text', 'Text colour'); break;
+    case 'erase': h = `<button class="chip" data-clear="draw">${icon('erase')}<span class="lb">Clear drawings</span></button><button class="chip" data-clear="all">${icon('trash')}<span class="lb">Clear slide</span></button>`; break;
   }
-  setHTML($('#opts'), h);
+  el.className = h ? cls : 'none';
+  setHTML(el, h);
+  edgeFade(el);
+  if (popKind && !(popKind === 'kit' ? tool === 'kit' : tool === popKind)) closePop();
 }
 $('#opts').addEventListener('click', e => {
   const b = e.target.closest('button'); if (!b) return;
   if (b.dataset.sub) { sub[b.dataset.sub] = b.dataset.val; if (b.dataset.sub === 'shape') polyDraft = null; updateOpts(); renderAll(); if (b.dataset.sub === 'shape' && b.dataset.val === 'poly') toast('Tap the corners of the shape. Tap the first corner again to close it.'); }
-  else if (b.dataset.pc) { pcolor[b.dataset.pc] = b.dataset.c; updateOpts(); }
+  else if (b.dataset.popc) openPop(b.dataset.popc, b);
+  else if (b.dataset.popk) openPop('kit', b);
   else if (b.dataset.toggle === 'hatch') { hatch = !hatch; updateOpts(); }
   else if (b.dataset.open) openSheet(b.dataset.open);
   else if (b.dataset.squeeze) squeezeIntoView();
-  else if (b.dataset.selall) { setGroup(items().filter(i => !i.lk).map(i => i.id)); renderAll(); if (!group.size && !sel && items().length) toast('Everything on this slide is locked.'); }
-  else if (b.dataset.locksetup) { const ids = setupIds(false); setLocked(ids, true); sel = null; group.clear(); selMode = null; commit(); renderAll(); toast(`Set-up locked: ${ids.length} cones, goals, zones and area lines stay put while you move players.`, { label: 'Undo', fn: undo }); }
-  else if (b.dataset.unlockall) { const ids = lockedIds(); setLocked(ids, false); commit(); renderAll(); toast(`Unlocked ${ids.length} item${ids.length === 1 ? '' : 's'}`, { label: 'Undo', fn: undo }); }
+  else if (b.dataset.selall) selectAll();
+  else if (b.dataset.locksetup) lockSetup();
+  else if (b.dataset.unlockall) unlockAll();
   else if (b.dataset.view) setSetting('view', b.dataset.view);
   else if (b.dataset.poly === 'done') finishPoly();
   else if (b.dataset.poly === 'cancel') { polyDraft = null; updateOpts(); renderAll(); }
@@ -3056,11 +3274,64 @@ $('#opts').addEventListener('click', e => {
   }
 });
 
+function selectAll() {
+  if (tool !== 'move') setTool('move');
+  setGroup(items().filter(i => !i.lk).map(i => i.id)); renderAll();
+  if (!group.size && !sel) toast(items().length ? 'Everything on this slide is locked.' : 'This slide is empty.');
+}
+// "2 cones, 1 goal and 3 zones": what a set of set-up items is, counted by kind.
+function setupWords(ids) {
+  const byId = new Map(); for (const st of doc.steps) for (const it of st.items) if (!byId.has(it.id)) byId.set(it.id, it);
+  const n = {}; for (const id of ids) { const it = byId.get(id); if (!it) continue; const k = it.type === 'kit' ? (KITNAME[it.kind] || 'Kit').toLowerCase() : it.type === 'arrow' ? 'line' : 'zone'; n[k] = (n[k] || 0) + 1; }
+  const parts = Object.entries(n).map(([k, c]) => `${c} ${k}${c === 1 ? '' : k.endsWith('s') ? 'es' : 's'}`);
+  return parts.length > 1 ? parts.slice(0, -1).join(', ') + ' and ' + parts[parts.length - 1] : parts[0] || '';
+}
+function lockSetup() { const ids = setupIds(false); if (!ids.length) return; setLocked(ids, true); sel = null; group.clear(); selMode = null; commit(); renderAll(); toast(`Set-up locked: ${setupWords(ids)} ${ids.length === 1 ? 'stays' : 'stay'} put while you move players.`, { label: 'Undo', fn: undo }); }
+function unlockAll() { const ids = lockedIds(); if (!ids.length) return; setLocked(ids, false); commit(); renderAll(); toast(`Unlocked ${ids.length} item${ids.length === 1 ? '' : 's'}`, { label: 'Undo', fn: undo }); }
+
+/* ---------- popover: the colour picker and the kit grid, opened from the option row ---------- */
+let popKind = null, popFrom = null;
+function openPop(kind, from) {
+  if (popKind === kind) { closePop(); return; }
+  const pop = $('#pop'); popKind = kind; popFrom = from || null;
+  if (kind === 'kit') {
+    pop.setAttribute('aria-label', 'Choose kit');
+    setHTML(pop, `<div class="kitgrid" role="radiogroup" aria-label="Kit" data-roving="select">${['ball', ...KITS].map(k => `<button ${radio(sub.kit === k)} data-kit="${k}">${icon(k)}<span>${KITNAME[k]}</span></button>`).join('')}</div>`);
+  } else {
+    const cur = pcolor[kind] || null, nm = { arrow: 'Arrow colour', shape: 'Zone colour', text: 'Text colour' }[kind] || 'Colour';
+    pop.setAttribute('aria-label', nm);
+    setHTML(pop, `<div class="pickgrid" role="radiogroup" aria-label="${nm}" data-roving="select">${PALETTE.map(c => `<button class="sw" ${radio(cur === c)} data-pc="${kind}" data-c="${c}" style="--c:${c}" aria-label="${cname(c)}"></button>`).join('')}<button class="swauto" ${radio(!cur)} data-pc="${kind}" data-c="">Auto</button></div><button data-popdone>${icon('check')}<span>Done</span></button>`);
+  }
+  pop.hidden = false;
+  // Over the chip that opened it where there's room; centred on a phone, beside the rail when sideways.
+  pop.style.left = pop.style.transform = pop.style.animationName = '';
+  if (!inRail() && from) {
+    const sr = stage.getBoundingClientRect(), fr = from.getBoundingClientRect(), pw = pop.offsetWidth;
+    if (sr.width > pw + 48) { pop.style.left = Math.round(clamp(fr.left + fr.width / 2 - sr.left - pw / 2, 12, sr.width - pw - 12)) + 'px'; pop.style.transform = 'none'; pop.style.animationName = 'riseT'; }
+  }
+  const f0 = pop.querySelector('[aria-checked="true"]'); if (f0) f0.focus({ preventScroll: true });
+}
+function closePop(refocus) {
+  if (!popKind) return;
+  const from = popFrom; popKind = null; popFrom = null; $('#pop').hidden = true;
+  if (refocus) { const k = from && (from.dataset.popc ? `[data-popc="${from.dataset.popc}"]` : '[data-popk]'), t = k && $('#opts ' + k); if (t) t.focus({ preventScroll: true }); }
+}
+$('#pop').addEventListener('click', e => {
+  const b = e.target.closest('button'); if (!b) return;
+  if (b.dataset.kit) { sub.kit = b.dataset.kit; closePop(true); updateOpts(); return; }
+  if (b.dataset.pc) { pcolor[b.dataset.pc] = b.dataset.c || null; closePop(true); updateOpts(); return; }
+  if ('popdone' in b.dataset) closePop(true);
+});
+['pointerdown', 'touchstart'].forEach(ev => $('#pop').addEventListener(ev, e => e.stopPropagation(), { passive: true }));
+// A press anywhere else closes it; the press still does what it would have done.
+document.addEventListener('pointerdown', e => { if (popKind && !$('#pop').contains(e.target) && !(e.target.closest && e.target.closest('#opts [data-popc],#opts [data-popk]'))) closePop(); }, true);
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && popKind) { e.preventDefault(); e.stopPropagation(); closePop(true); } }, true);
+
 // Colour picking happens in place: two rows of swatches plus Auto, with Done beside them, so nothing scrolls on a phone.
 function colorPicker(bar, act, autoAct, cur, label) {
   bar.classList.add('pick');
   setHTML(bar, `<div class="pickgrid" role="radiogroup" aria-label="${label}" data-roving="select">${PALETTE.map(c => `<button class="sw" ${radio(cur === c)} data-act="${act}" data-c="${c}" style="--c:${c}" aria-label="${cname(c)}"></button>`).join('')}<button class="swauto" ${radio(cur === null)} data-act="${autoAct}">Auto</button></div><button data-act="back">${icon('check')}<span>Done</span></button>`);
-  bar.hidden = false;
+  bar.hidden = false; placeSelbar();
 }
 function groupBar(bar) {
   const btn = (act, ic, label, cls = '') => `<button data-act="${act}" class="${cls}">${icon(ic)}<span>${label}</span></button>`;
@@ -3087,10 +3358,17 @@ function groupBar(bar) {
   bar.classList.remove('wide');
   const rot = list.some(i => i.type === 'kit' && ROTATABLE.includes(i.kind)), zones = list.filter(i => i.type === 'rect' || i.type === 'circle' || i.type === 'poly');
   const bent = list.some(i => i.type === 'arrow' && i.bend), allHatch = zones.length && zones.every(z => z.hatch), av = groupAlpha(list);
-  setHTML(bar, `<span class="gcount">${list.length} selected</span>` + tog + (players.length ? btn('ghl', 'halo', allHl ? 'Unmark' : 'Mark') : '') + (colourable ? `<button data-act="color"><i class="dot" style="--c:${T().draw}"></i><span>Colour</span></button>` : '')
+  const linkable = list.filter(i => LINKABLE[i.type]), links = linksAmong(linkable.map(i => i.id));
+  const arrows = list.filter(i => i.type === 'arrow'), st = arrows.length && arrows.every(a => a.style === arrows[0].style) ? arrows[0].style : null;
+  const sides = players.some(p => p.team in SWAP);
+  setHTML(bar, `<span class="gcount">${list.length} selected</span>`
+    + (linkable.length > 1 ? btn('glink', 'link', 'Link') : '') + (links.length ? btn('gunlink', 'unlink', 'Unlink') : '') + tog
+    + (players.length ? btn('ghl', 'halo', allHl ? 'Unmark' : 'Mark') : '') + (sides ? btn('gswap', 'swap', 'Swap team') : '')
+    + (arrows.length ? btn('gstyle', st || 'style', st ? (ARROWS.find(a => a[0] === st) || ARROWS[0])[1] : 'Style') : '')
+    + (colourable ? `<button data-act="color"><i class="dot" style="--c:${T().draw}"></i><span>Colour</span></button>` : '')
     + `<button data-act="galpha" aria-label="Opacity ${av}%">${icon('opacity')}<span>${av}%</span></button>`
     + (toks.length > 1 ? btn('galign', 'align', 'Align') : '') + (rot ? btn('grot', 'rotate', 'Rotate') : '') + (zones.length ? btn('ghatch', 'hatch', allHatch ? 'Solid' : 'Hatched') : '') + (bent ? btn('gstraight', 'straight', 'Straighten') : '')
-    + btn('gdup', 'copy', 'Copy') + btn('glock', 'lock', 'Lock') + btn('gdel', 'trash', 'Delete', 'danger') + btn('gclear', 'check', 'Done'));
+    + btn('gdup', 'copy', 'Copy') + btn('glock', 'lock', 'Lock') + btn('gclear', 'check', 'Done', 'gdone') + btn('gdel', 'trash', 'Delete', 'danger'));
   bar.hidden = false; placeSelbar();
 }
 function updateSelbar() {
@@ -3132,15 +3410,17 @@ function updateSelbar() {
   setHTML(bar, b.join('')); bar.hidden = false; placeSelbar();
 }
 // The bar never sits on what it acts on: if the selection is under it, it moves to the other side.
+const railMQ = matchMedia('(orientation:landscape) and (max-height:560px)');
+const inRail = () => railMQ.matches && !focusMode;
 function fitSelbar(bar) {
   bar.classList.remove('two'); bar.style.removeProperty('--cols');
-  if (bar.classList.contains('pick') || bar.classList.contains('wide')) return;
-  if (getComputedStyle(bar).flexDirection === 'column') {
-    if (bar.scrollHeight > bar.clientHeight + 2) {
-      const n = bar.querySelectorAll('button').length + (bar.querySelector('.gcount') ? 1 : 0), per = Math.max(2, Math.floor((bar.clientHeight - 4) / 46));
-      bar.style.setProperty('--cols', Math.min(3, Math.ceil(n / per))); bar.classList.add('two');
-    }
-  } else if (bar.scrollWidth > bar.clientWidth + 2) bar.classList.add('two');
+  if (inRail() || bar.classList.contains('pick') || bar.classList.contains('wide')) return;
+  if (bar.scrollWidth > bar.clientWidth + 2) {
+    // Balanced rows: as few rows as fit, then the same number of actions in each.
+    const n = bar.querySelectorAll(':scope>button').length - (bar.querySelector('.gdone') ? 1 : 0);
+    const per = Math.max(3, Math.floor((stage.clientWidth - 24 - 8 + 2) / 70)), rows = Math.ceil(n / per);
+    bar.style.setProperty('--cols', Math.max(2, Math.ceil(n / rows))); bar.classList.add('two');
+  }
 }
 function placeSelbar() {
   const bar = $('#selbar'); if (!bar || bar.hidden) return;
@@ -3155,9 +3435,13 @@ function placeSelbar() {
     });
   };
   bar.classList.remove('flip');
+  if (inRail()) { railFade(); return; }
   if (ids.length && hits()) { bar.classList.add('flip'); if (hits()) bar.classList.remove('flip'); }
 }
 window.addEventListener('resize', () => requestAnimationFrame(placeSelbar));
+// In the side rail a long list of actions scrolls; its bottom edge fades while there is more below.
+function railFade() { const b = $('#selbar'); b.classList.toggle('fadeB', inRail() && !b.hidden && b.scrollHeight > b.clientHeight + 2 && b.scrollTop < b.scrollHeight - b.clientHeight - 2); }
+$('#selbar').addEventListener('scroll', railFade, { passive: true });
 function duplicateGroup() {
   const map = mapNow(), ids = [...group].filter(id => getItem(id)), idmap = new Map(ids.map(id => [id, uid()])), out = [], D = 2.5, tgmap = new Map();
   for (const id of ids) {
@@ -3193,11 +3477,52 @@ function alignGroup(toks, how) {
   o.forEach((i, n) => { i[k] = f(a0 + (a1 - a0) * n / (o.length - 1)); });
   toast('Spaced evenly', { label: 'Undo', fn: undo });
 }
+/* ---------- links: lines that join tokens and follow them as they move ---------- */
+const LINKABLE = { player: 1, ball: 1, kit: 1 };
+const SWAP = { a: 'b', b: 'a', gkA: 'gkB', gkB: 'gkA' };
+const isLink = it => it && it.type === 'arrow' && it.style === 'line' && it.from && it.to;
+function linksAmong(ids) { const s = new Set(ids); return items().filter(i => isLink(i) && s.has(i.from) && s.has(i.to)); }
+// Two or three in a line join up as a chain. A compact group of three to six (a triangle, a box, a diamond) closes
+// into a loop. Bigger groups chain from one end, always on to the nearest player not yet joined.
+function linkOrder(toks) {
+  const n = toks.length; if (n < 3) return { order: toks, ring: false };
+  const xs = toks.map(t => t.x), ys = toks.map(t => t.y), sx = Math.max(...xs) - Math.min(...xs), sy = Math.max(...ys) - Math.min(...ys);
+  const lo = Math.min(sx, sy), hi = Math.max(sx, sy);
+  if (n <= 6 && lo > 3 && hi / lo < 2.5) {
+    const cx = xs.reduce((a, v) => a + v, 0) / n, cy = ys.reduce((a, v) => a + v, 0) / n;
+    return { order: [...toks].sort((a, b) => Math.atan2(a.y - cy, a.x - cx) - Math.atan2(b.y - cy, b.x - cx)), ring: true };
+  }
+  const k = sx >= sy ? 'x' : 'y', left = new Set(toks);
+  let cur = toks.reduce((a, b) => b[k] < a[k] ? b : a); left.delete(cur); const order = [cur];
+  while (left.size) { let nb = null, nd = Infinity; for (const t of left) { const d = Math.hypot(t.x - cur.x, t.y - cur.y); if (d < nd) { nd = d; nb = t; } } order.push(nb); left.delete(nb); cur = nb; }
+  return { order, ring: false };
+}
+function linkTokens(toks) {
+  const { order, ring } = linkOrder(toks), have = new Set(items().filter(isLink).map(a => [a.from, a.to].sort().join('|'))), out = [], tg = 'g' + uid();
+  const pairs = order.slice(1).map((t, i) => [order[i], t]); if (ring) pairs.push([order[order.length - 1], order[0]]);
+  for (const [a, b] of pairs) {
+    const key = [a.id, b.id].sort().join('|'); if (have.has(key)) continue; have.add(key);
+    out.push({ id: uid(), type: 'arrow', style: 'line', color: null, x1: a.x, y1: a.y, x2: b.x, y2: b.y, bend: 0, from: a.id, to: b.id });
+  }
+  if (out.length > 1) out.forEach(a => { a.tg = tg; });
+  items().push(...out);
+  return { n: out.length, ring };
+}
 function groupAction(b) {
   const list = [...group].map(getItem).filter(Boolean);
   switch (b.dataset.act) {
     case 'ghl': { const pl = list.filter(i => i.type === 'player'), all = pl.every(p => p.hl); pl.forEach(p => { if (all) delete p.hl; else p.hl = true; }); commit(); break; }
     case 'gdup': duplicateGroup(); break;
+    case 'glink': {
+      const toks = list.filter(i => LINKABLE[i.type]), r = linkTokens(toks);
+      if (!r.n) { toast('These are already linked'); break; }
+      commit(); previewTogether(items().slice(-r.n).map(a => a.id));
+      const noun = toks.every(t => t.type === 'player') ? 'players' : 'items';
+      toast(`Linked ${toks.length} ${noun}${r.ring ? ' in a loop' : ''}. The lines follow them as they move.`, { label: 'Undo', fn: undo }); break;
+    }
+    case 'gunlink': { const ls = linksAmong(list.map(i => i.id)); ls.forEach(a => removeRaw(a.id)); ls.forEach(a => group.delete(a.id)); commit(); toast(`Removed ${ls.length} link${ls.length === 1 ? '' : 's'}`, { label: 'Undo', fn: undo }); break; }
+    case 'gswap': { const pl = list.filter(i => i.type === 'player' && i.team in SWAP); pl.forEach(p => { p.team = SWAP[p.team]; shareIdentity(p); }); commit(); toast(`${pl.length} player${pl.length === 1 ? '' : 's'} swapped to the other team`, { label: 'Undo', fn: undo }); break; }
+    case 'gstyle': { const ar = list.filter(i => i.type === 'arrow'), o = ARROWS.map(a => a[0]), nx = o[(o.indexOf(ar[0].style) + 1) % o.length]; ar.forEach(a => { a.style = nx; }); commit(); break; }
     case 'gtog': { const d = list.filter(isDrawn), ids = d.map(i => i.id); setTogether(ids, 'g' + uid()); commit(); previewTogether(ids); toast(`These ${d.length} drawings now play together`); break; }
     case 'gapart': { const d = list.filter(isDrawn), ids = d.map(i => i.id); setTogether(ids, null); commit(); previewTogether(ids); toast('These drawings play one after another again'); break; }
     case 'galpha': selMode = 'alpha'; break;
@@ -3261,22 +3586,32 @@ function revealChip(el) {
 }
 function updateSteps() {
   const n = doc.steps.length;
-  let h = `<button class="play" id="btnPlay" aria-label="${playing ? 'Stop animation' : 'Play animation'}">${icon(playing ? 'stop' : 'play')}</button><div class="stepchips" role="group" aria-label="Slides" data-roving="select">`;
+  // Undo and redo live here on an upright phone (.ph); the header has them everywhere else.
+  let h = `<button class="ib ph" data-undo aria-label="Undo" title="Undo"${hist.length ? '' : ' disabled'}>${icon('undo')}</button><button class="ib ph" data-redo aria-label="Redo" title="Redo"${fut.length ? '' : ' disabled'}>${icon('redo')}</button><span class="sep ph" aria-hidden="true"></span>`;
+  h += `<button class="play" id="btnPlay" aria-label="${playing ? 'Stop animation' : 'Play animation'}">${icon(playing ? 'stop' : 'play')}</button><div class="stepchips" role="group" aria-label="Slides" data-roving="select">`;
   for (let i = 0; i < n; i++) {
     const on = i === doc.cur;
     const tt = doc.steps[i].title || '', sc = secOf(tt), first = i > 0 && sc && sc !== secOf(doc.steps[i - 1].title);
-    h += `<span class="stepw${on ? ' on' : ''}${first ? ' sec' : ''}${doc.steps[i].media ? ' med' : ''}"><button class="step" data-step="${i}" data-rove tabindex="${on ? 0 : -1}"${on ? ' aria-current="step"' : ''} aria-label="Slide ${i + 1}${tt ? `: ${esc(tt)}` : ''}${on ? '. Open slide notes' : ''}" title="${tt ? esc(tt) + '. ' : ''}${on ? 'Tap for notes and contents' : `Slide ${i + 1}`}">${i + 1}<i class="bar" aria-hidden="true"></i></button>${on && !playing ? `<button class="stepx stepd" data-dupstep="${i}" aria-label="Duplicate slide ${i + 1}" title="Duplicate slide ${i + 1}">${icon('copy')}</button>` : ''}${on && n > 1 && !playing ? `<button class="stepx" data-delstep="${i}" aria-label="Delete slide ${i + 1}" title="Delete slide ${i + 1}">${icon('close')}</button>` : ''}</span>`;
+    h += `<span class="stepw${on ? ' on' : ''}${first ? ' sec' : ''}${doc.steps[i].media ? ' med' : ''}"><button class="step" data-step="${i}" data-rove tabindex="${on ? 0 : -1}"${on ? ' aria-current="step"' : ''} aria-label="Slide ${i + 1}${tt ? `: ${esc(tt)}` : ''}${on ? '. Open slide notes, duplicate or delete' : ''}" title="${tt ? esc(tt) + '. ' : ''}${on ? 'Tap for notes, contents, duplicate and delete' : `Slide ${i + 1}`}">${i + 1}<i class="bar" aria-hidden="true"></i></button></span>`;
   }
-  h += `</div><button class="ib" id="btnAddStep" aria-label="Add a slide after slide ${doc.cur + 1}" title="${boardHasMedia() ? 'Add a slide: video, picture or tactic board' : `Next slide: continues from slide ${doc.cur + 1}`}">${icon('plus')}</button><button class="ib pbk${doc.playMode === 'tap' || doc.loop || doc.speed !== 1 ? ' set' : ''}" id="btnPlayback" aria-label="Playback: ${doc.playMode === 'tap' ? 'tap for each slide' : 'auto'}, ${doc.speed}×${doc.loop ? ', loop' : ''}" title="Playback">${icon('tune')}</button><button class="ib" id="btnFocus" aria-label="Hide toolbars" title="Full-screen pitch (F)">${icon('expand')}</button>`;
+  h += `</div><button class="ib" id="btnAddStep" aria-label="Add a slide after slide ${doc.cur + 1}" title="${boardHasMedia() ? 'Add a slide: video, picture or tactic board' : `Next slide: continues from slide ${doc.cur + 1}`}">${icon('plus')}</button><button class="ib pbk wd${doc.playMode === 'tap' || doc.loop || doc.speed !== 1 ? ' set' : ''}" id="btnPlayback" aria-label="Playback: ${doc.playMode === 'tap' ? 'tap for each slide' : 'auto'}, ${doc.speed}×${doc.loop ? ', loop' : ''}" title="Playback">${icon('tune')}</button><button class="ib wd" id="btnFocus" aria-label="Hide toolbars" title="Full-screen pitch (F)">${icon('expand')}</button>`;
+  const old = $('#steps .stepchips'), keep = old ? old.scrollLeft : 0;
   setHTML($('#steps'), h);
+  const sc = $('#steps .stepchips');
+  if (sc) { sc.scrollLeft = keep; revealChip(sc.querySelector('.stepw.on .step')); edgeFade(sc); sc.addEventListener('scroll', () => edgeFade(sc), { passive: true }); }
   updateFbar();
+}
+// Fades whichever edge of a scrolling row still has more beyond it.
+function edgeFade(el) {
+  if (!el) return;
+  const more = el.scrollWidth > el.clientWidth + 1;
+  el.classList.toggle('fadeL', more && el.scrollLeft > 2);
+  el.classList.toggle('fadeR', more && el.scrollLeft < el.scrollWidth - el.clientWidth - 2);
 }
 $('#steps').addEventListener('click', e => {
   if (swallowClick) { swallowClick = false; e.preventDefault(); return; }
-  const dpl = e.target.closest('[data-dupstep]');
-  if (dpl) { const kb = dpl === document.activeElement; duplicateStep(+dpl.dataset.dupstep); if (kb) { const d = $('#steps [data-dupstep]'); if (d) d.focus({ preventScroll: true }); } return; }
-  const x = e.target.closest('[data-delstep]');
-  if (x) { const kb = x === document.activeElement; deleteStep(+x.dataset.delstep); if (kb) { const s = $('#steps [aria-current="step"]'); if (s) s.focus({ preventScroll: true }); } return; }
+  if (e.target.closest('[data-undo]')) { undo(); return; }
+  if (e.target.closest('[data-redo]')) { redo(); return; }
   const s = e.target.closest('[data-step]'); if (s) { if (+s.dataset.step === doc.cur && !playing) openSheet('slide'); else gotoStep(+s.dataset.step); return; }
   const b = e.target.closest('button'); if (!b) return;
   if (b.id === 'btnPlay') playing ? stopPlay() : play();
@@ -3462,13 +3797,16 @@ function updateTop() {
   $('#ttlMain').textContent = doc.meta.title || 'Untitled board';
   $('#docH1').textContent = doc.meta.title || 'Untitled board';
   const stt = doc.steps[doc.cur] && doc.steps[doc.cur].title;
-  $('#ttlSub').innerHTML = (doc.meta.duration && !stt ? `<span>${esc(doc.meta.duration)}</span>` : '') + `<span>Slide ${doc.cur + 1} of ${doc.steps.length}</span>` + (stt ? `<span>${esc(stt)}</span>` : '');
+  // On phones only "Slide 1 of 3" shows; the duration and slide title join it where there is room.
+  $('#ttlSub').innerHTML = (doc.meta.duration && !stt ? `<span class="dur">${esc(doc.meta.duration)}</span>` : '') + `<span>Slide ${doc.cur + 1} of ${doc.steps.length}</span>` + (stt ? `<span class="stt">${esc(stt)}</span>` : '');
   renderNotes();
   $('#btnUndo').disabled = !hist.length; $('#btnRedo').disabled = !fut.length;
+  const su = $('#steps [data-undo]'), sr = $('#steps [data-redo]'); if (su) su.disabled = !hist.length; if (sr) sr.disabled = !fut.length;
   if (focusMode) updateFbar();
 }
 $('#btnUndo').innerHTML = icon('undo'); $('#btnRedo').innerHTML = icon('redo');
-$('#btnPitch').innerHTML = icon('pitch'); $('#btnMenu').innerHTML = icon('menu');
+$('#btnPitch').innerHTML = icon('pitch'); $('#btnMenu').innerHTML = icon('menu'); $('#btnFocusTop').innerHTML = icon('expand');
+$('#btnFocusTop').onclick = () => setFocus(true);
 $('#sheetClose').innerHTML = icon('close');
 $('#btnUndo').onclick = undo; $('#btnRedo').onclick = redo;
 $('#btnPitch').onclick = () => openSheet('pitch');
@@ -3492,7 +3830,8 @@ let focusMode = false, focusHinted = false, fbarZ = 100;
 function setFocus(on) {
   focusMode = on; $('#app').classList.toggle('focus', on);
   if (on) selMode = null;
-  updateFbar(); updateVbar(); layoutOverlays();
+  closePop(); updateFbar(); updateVbar(); layoutOverlays(); updateSelbar(); updateEmpty();
+  if (!on) { const b = $(coarse.matches && matchMedia('(max-width:699px) and (orientation:portrait)').matches ? '#btnFocusTop' : '#btnFocus'); if (b && b.offsetParent && document.activeElement && document.activeElement.closest('#fbar')) b.focus({ preventScroll: true }); }
 }
 function updateFbar() {
   const n = doc.steps.length, z = baseVB ? (dispView || viewOf(doc.cur)).z : 1, zoomed = Math.abs(z - 1) > .005;
@@ -3514,15 +3853,36 @@ $('#fbar').addEventListener('click', e => {
     case 'notes': openSheet('slide'); break;
   }
 });
-function renderAll() { renderItemsNow(); updateSelbar(); updateSteps(); updateTop(); updateVbar(); lockOpts(); }
+function renderAll() { renderItemsNow(); updateSelbar(); updateSteps(); updateTop(); updateVbar(); lockOpts(); updateEmpty(); }
+// An empty slide offers the two ways to start: put out a team, or draw.
+function updateEmpty() {
+  const show = !items().length && !stageIsMedia() && !playing && stageI == null && tool === 'move' && !focusMode;
+  $('#empty').hidden = !show;
+}
+$('#empty').addEventListener('click', e => { const b = e.target.closest('[data-empty]'); if (!b) return; if (b.dataset.empty === 'players') { formSide = 'a'; openSheet('formation'); } else setTool('arrow'); });
+['pointerdown', 'touchstart'].forEach(ev => $('#empty').addEventListener(ev, e => e.stopPropagation(), { passive: true }));
 let lockKey = '';
-function lockOpts() { if (tool !== 'move' || drag) return; const k = lockedIds().length + '|' + (setupIds(false).length > 0); if (k !== lockKey) { lockKey = k; updateOpts(); } }
+function lockOpts() { if (tool !== 'move' || drag) return; const k = lockedIds().length + '|' + (setupIds(false).length > 0) + '|' + items().some(i => !i.lk); if (k !== lockKey) { lockKey = k; updateOpts(); } }
 
 /* ---------- toast ---------- */
 let toastT = 0;
+// Toasts sit just above whatever is at the bottom of the board (the slide row, or a bar floating over the pitch),
+// centred on the board. With a sheet open they go to the top, above the sheet.
+const safeProbe = (() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:0;bottom:0;width:0;height:env(safe-area-inset-bottom,0px);visibility:hidden;pointer-events:none'; document.body.appendChild(d); return d; })();
+function placeToast(el) {
+  if (sheetKind) { el.classList.remove('low'); el.style.bottom = el.style.left = el.style.right = el.style.maxWidth = ''; return; }
+  const r = stage.getBoundingClientRect(); let y = r.bottom - (inRail() || focusMode ? safeProbe.offsetHeight : 0);
+  for (const b of [$('#selbar'), $('#vbar'), $('#fbar'), $('#pop')]) {
+    if (!b || b.hidden || !b.offsetParent || getComputedStyle(b).position === 'fixed') continue;
+    const q = b.getBoundingClientRect(); if (q.height && q.bottom > r.bottom - r.height / 2 && q.top < y) y = q.top;
+  }
+  el.classList.add('low');
+  el.style.bottom = Math.round(innerHeight - y + 12) + 'px'; el.style.left = Math.round(r.left) + 'px'; el.style.right = Math.round(innerWidth - r.right) + 'px'; el.style.maxWidth = Math.round(r.width - 24) + 'px';
+}
 function toast(msg, action) {
   const el = $('#toast');
   el.innerHTML = `<span>${esc(msg)}</span>${action ? `<button>${esc(action.label)}</button>` : ''}`;
+  placeToast(el);
   if (action) el.querySelector('button').onclick = () => { action.fn(); el.classList.remove('show'); };
   el.classList.add('show'); clearTimeout(toastT);
   toastT = setTimeout(() => el.classList.remove('show'), action ? 4200 : 2600);
@@ -3541,6 +3901,31 @@ function ago(ts) {
   return new Date(ts).toLocaleDateString(undefined, { day: 'numeric', month: 'short', year: 'numeric' });
 }
 // A small drawing of the first slide: floor, lines and players.
+// A small picture of one slide for the contents list: the pitch, its zones and arrows, and its players.
+function slideThumb(st) {
+  const t = T(), fl = floorOf(doc.theme), floor = fl.grad ? '#E9EEF3' : fl.base, its = st.items || [];
+  if (st.media) return `<svg viewBox="0 0 56 36" aria-hidden="true"><rect width="56" height="36" fill="#20242A"/><path d="m24 12 9 6-9 6z" fill="#fff" opacity=".8"/></svg>`;
+  const zone = its.filter(i => i.type === 'rect').map(i => { const r = normRect(i); return `<rect x="${f(r.x)}" y="${f(r.y)}" width="${f(r.w)}" height="${f(r.h)}" fill="${i.color || t.draw}" fill-opacity=".22"/>`; }).join('');
+  const m = new Map(its.map(i => [i.id, i]));
+  const arr = its.filter(i => i.type === 'arrow').map(i => { const e = ends(i, m); return `<path d="M${f(e.x1)} ${f(e.y1)}L${f(e.x2)} ${f(e.y2)}" stroke="${i.color || t.draw}" stroke-width="1.1" ${i.style === 'run' ? 'stroke-dasharray="2.4 1.8"' : ''} opacity=".9"/>`; }).join('');
+  const dots = its.filter(i => (i.type === 'player' || i.type === 'ball') && Number.isFinite(i.x)).map(i => i.type === 'ball' ? `<circle cx="${f(i.x)}" cy="${f(i.y)}" r="1.5" fill="#fff" stroke="#000" stroke-width=".4"/>` : `<circle cx="${f(i.x)}" cy="${f(i.y)}" r="2.3" fill="${i.color || teamColor(i.team) || '#888'}" stroke="rgba(0,0,0,.4)" stroke-width=".5"/>`).join('');
+  return `<svg viewBox="-3 -3 111 74" preserveAspectRatio="xMidYMid slice" aria-hidden="true"><rect x="-3" y="-3" width="111" height="74" fill="${fl.sur || floor}"/><rect width="105" height="68" fill="${floor}"/><g fill="none" stroke="${t.line}" stroke-width=".8" opacity=".7"><rect width="105" height="68"/><path d="M52.5 0V68"/><circle cx="52.5" cy="34" r="9.15"/></g>${zone}${arr}${dots}</svg>`;
+}
+// What happens on a slide, in a few words, for slides without a title: "3 players move, 2 passes".
+function slideSummary(i) {
+  const st = doc.steps[i]; if (!st || st.media) return st && st.media ? 'Video or picture' : '';
+  const its = st.items, prev = i > 0 && !doc.steps[i - 1].media ? new Map(doc.steps[i - 1].items.map(o => [o.id, o])) : null;
+  const old = prev ? new Set(prev.keys()) : new Set();
+  const out = [];
+  if (prev) { const mv = its.filter(o => o.type === 'player' && prev.has(o.id) && Math.hypot(o.x - prev.get(o.id).x, o.y - prev.get(o.id).y) > .8).length; if (mv) out.push(`${mv} player${mv === 1 ? '' : 's'} move${mv === 1 ? 's' : ''}`); }
+  const fresh = its.filter(o => !old.has(o.id));
+  const NAMES = { pass: ['pass', 'passes'], run: ['run', 'runs'], dribble: ['dribble', 'dribbles'], line: ['link', 'links'], measure: ['measure', 'measures'] };
+  const by = {}; fresh.filter(o => o.type === 'arrow').forEach(o => { by[o.style] = (by[o.style] || 0) + 1; });
+  for (const [k, n] of Object.entries(by)) { const w = NAMES[k] || ['arrow', 'arrows']; out.push(`${n} ${n === 1 ? w[0] : w[1]}`); }
+  const z = fresh.filter(o => o.type === 'rect' || o.type === 'circle' || o.type === 'poly' || o.type === 'shadow').length; if (z) out.push(`${z} zone${z === 1 ? '' : 's'}`);
+  if (!out.length && !prev) { const pl = its.filter(o => o.type === 'player').length; if (pl) out.push(`${pl} player${pl === 1 ? '' : 's'}`); }
+  return out.join(', ');
+}
 function thumbSVG(d) {
   const t = THEMES[d.theme] || THEMES.neon, fl = floorOf(d.theme), st = (d.steps && d.steps[0]) || { items: [] };
   const floor = fl.grad ? '#E9EEF3' : fl.base, col = k => (d.teams && d.teams[k]) || t[k];
@@ -3560,12 +3945,14 @@ function duplicateSession(id) {
 }
 
 /* ---------- sheets ---------- */
+let teamPick = null;
 let sheetKind = null, sheetArg = null, sheetOnClose = null, textDraft = null, sheetReturn = null, menuNote = {}, confirmDel = null;
 function openSheet(kind, arg) {
   stopPlay();
   if (sheetKind && sheetOnClose) { const cb = sheetOnClose; sheetOnClose = null; cb(); }
   if (!sheetKind) { const a = document.activeElement; sheetReturn = a && a !== document.body ? { el: a, key: focusKey(a) } : null; }
-  if (kind !== sheetKind) { menuNote = {}; confirmDel = null; }
+  if (kind !== sheetKind) { menuNote = {}; confirmDel = null; teamPick = null; }
+  closePop();
   if (kind === 'export' && sheetKind !== 'export') {
     const [a, b] = hasSections() ? sectionRange(doc.cur) : [0, doc.steps.length - 1];
     expSel = new Set(); for (let k = a; k <= b; k++) expSel.add(k);
@@ -3608,10 +3995,11 @@ function miniForm(key) {
   return `<svg viewBox="0 0 64 44" aria-hidden="true"><rect class="pf" x="1" y="1" width="62" height="42" rx="3"/><path d="M61 1v42" stroke="var(--border)"/>${pts}</svg>`;
 }
 const SHEETS = {
-  menu: () => ['Board', `
-    <div class="list">${row('sessions', 'Sessions', `${libList().length} on this device. Open one or start a new session`)}${row('slidenotes', 'Slide notes and contents', 'Title and notes for this slide, and every slide in order')}${row('session', 'Session details', 'Title, duration and coaching notes')}${row('dupsession', 'Duplicate this session', 'Keep a copy to try a variation', menuNote.dup)}</div>
+  menu: () => { const nl = lockedIds().length, ns = setupIds(false).length, pb = `${doc.playMode === 'tap' ? 'Tap for each slide' : 'Play through'}, ${doc.speed}×${doc.loop ? ', loop' : ''}`; return ['Board', `
+    <div class="list">${row('sessions', 'Sessions', `${libList().length} on this device. Open one or start a new session`)}${row('slidenotes', 'Slide notes and contents', 'Title, notes, duplicate or delete; every slide in order')}${row('session', 'Session details', 'Title, duration and coaching notes')}${row('dupsession', 'Duplicate this session', 'Keep a copy to try a variation', menuNote.dup)}</div>
+    <div class="list">${row('selall', 'Select everything on this slide', 'Then move, link, align or lock it all at once')}${ns ? row('locksetup', 'Lock set-up', `${setupWords(setupIds(false))}: they stay put while you move players`) : ''}${nl ? row('unlockall', `Unlock all (${nl})`, 'Every locked item can be selected and moved again') : ''}${row('playback', 'Playback', pb)}</div>
     <div class="list">${row('addmedia', 'Add video or picture', 'Draw on a clip or a screenshot with the board tools')}${row('formation', 'Formations', 'Line-ups, block height and width')}${row('teams', 'Teams', 'Colours, crests and flags')}${row('pitch', 'Pitch and view', 'Stadium, floor, guides, labels')}${row('branding', 'Branding', 'Your board name, logo and colours')}</div>
-    <div class="list">${row('export', 'Export slides', 'Images of the slides you pick, or a video')}${row('exportjson', 'Share board file', 'A file another coach can open here', menuNote.exportjson)}${row('import', 'Import boards', 'Board files or game-model packs from this device')}${row('help', 'Gestures and shortcuts', '')}</div>`],
+    <div class="list">${row('export', 'Export slides', 'Images of the slides you pick, or a video')}${row('exportjson', 'Share board file', 'A file another coach can open here', menuNote.exportjson)}${row('import', 'Import boards', 'Board files or game-model packs from this device')}${row('help', 'Gestures and shortcuts', '')}</div>`]; },
   sessions: () => {
     const lib = libList();
     const card = b => {
@@ -3652,13 +4040,16 @@ const SHEETS = {
     <h3>Labels under tokens</h3>${seg('labelPos', [['under', 'On'], ['in', 'Off']], doc.labelPos, 'data-set', 'Labels under tokens')}
     <p class="note" style="margin-top:var(--space-2)">On moves every label to a tag under its token. Tokens with a crest or flag never show a label inside, so turn this on to keep their labels visible.</p>
     <h3>Movement trails between slides</h3>${seg('onion', [[true, 'Show'], [false, 'Hide']], doc.onion, 'data-set', 'Movement trails between slides')}`],
+  // One row per side with its colour; tapping the row opens that side's colours under it.
   teams: () => ['Teams', TEAMKEYS.map(([k, l]) => {
-    const sw = `<div class="sws" role="radiogroup" aria-label="${l} colour" data-roving="select"><button class="swauto" ${radio(!doc.teams[k])} data-team="${k}" data-c="">Style default</button>${TEAMPAL.map(c => `<button class="sw" ${radio(doc.teams[k] === c)} data-team="${k}" data-c="${c}" style="--c:${c}" aria-label="${cname(c)}"></button>`).join('')}</div>`;
-    if (k !== 'a' && k !== 'b') return `<h3>${l} colour</h3>${sw}`;
+    const open = teamPick === k, cc = teamColor(k);
+    const sw = open ? `<div class="sws tpick" role="radiogroup" aria-label="${l} colour" data-roving="select"><button class="swauto" ${radio(!doc.teams[k])} data-team="${k}" data-c="">Style default</button>${TEAMPAL.map(c => `<button class="sw" ${radio(doc.teams[k] === c)} data-team="${k}" data-c="${c}" style="--c:${c}" aria-label="${cname(c)}"></button>`).join('')}</div>` : '';
+    const head = `<button class="trow" data-tpick="${k}" aria-expanded="${open}"><span class="tdot" style="--c:${cc}" aria-hidden="true"></span><span><b>${l}</b><small>${doc.teams[k] ? cname(cc) : `Style default, ${cname(cc).toLowerCase()}`}</small></span>${icon('chev')}</button>`;
+    if (k !== 'a' && k !== 'b') return head + sw;
     const ti = doc.teamImg[k], c = teamColor(k);
     const img = ti ? `<span class="thumb${ti.fit === 'fit' ? ' fit' : ''}" style="--c:${c};background-image:url('${ti.src}')" role="img" aria-label="${l} crest or flag"></span><button class="chip" data-img="${k}">${icon('image')}<span>Replace image</span></button><div class="chipset" role="radiogroup" aria-label="${l} image fit" data-roving="select"><button class="chip" ${radio(ti.fit === 'fill')} data-imgfit="${k}" data-val="fill">Fill</button><button class="chip" ${radio(ti.fit === 'fit')} data-imgfit="${k}" data-val="fit">Fit</button></div><button class="chip" aria-pressed="${!!ti.gk}" data-imggk="${k}">Keeper too</button><button class="chip" data-imgdel="${k}">${icon('trash')}<span>Remove image</span></button>`
       : `<span class="thumb none" style="--c:${c}">${icon('image')}</span><button class="chip" data-img="${k}">${icon('image')}<span>Upload crest or flag</span></button>`;
-    return `<h3>${l}</h3>${sw}<div class="imgrow">${img}</div>`;
+    return `${head}${sw}<div class="imgrow tcrest">${img}</div>`;
   }).join('') + `<h3>Labels under tokens</h3>${seg('labelPos', [['under', 'On'], ['in', 'Off']], doc.labelPos, 'data-set', 'Labels under tokens')}<p class="note">Images are cropped to a circle and centred inside every player token, with no label on top. Fill covers the whole token (best for flags); Fit shows the full image on the team colour (best for crests). Turn on labels under tokens to show positions or numbers beneath them. On the chalkboard and notebook styles, Team B without an image is drawn as crosses.</p>`],
   formation: () => {
     const cfg = doc.form[formSide], keys = formSide === 'a' ? ['a', 'gkA'] : ['b', 'gkB'];
@@ -3687,14 +4078,15 @@ const SHEETS = {
         const sc = secOf(x.title);
         if (sc && sc !== last) toc += `<div class="tocsec" role="presentation">${esc(sc)}</div>`;
         last = sc;
-        toc += `<button class="tocrow${i === doc.cur ? ' on' : ''}" role="listitem" data-gostep="${i}"${i === doc.cur ? ' aria-current="step"' : ''}><span class="n">${i + 1}</span><span>${esc(subOf(x.title) || 'Untitled slide')}</span></button>`;
+        const nm = subOf(x.title), what = slideSummary(i);
+        toc += `<button class="tocrow${i === doc.cur ? ' on' : ''}" role="listitem" data-gostep="${i}"${i === doc.cur ? ' aria-current="step"' : ''}><span class="n">${i + 1}</span><span class="tt">${slideThumb(x)}</span><span class="tx"><span>${esc(nm || `Slide ${i + 1}`)}</span>${what ? `<small>${esc(what)}</small>` : ''}</span></button>`;
       });
       toc += '</div>';
     }
     return [`Slide ${doc.cur + 1} of ${n}`, `
-    <label class="fld"><span>Slide title</span><input data-sl="title" maxlength="100" value="${esc(st.title || '')}" placeholder="Rondo 4v1 — Set-up"></label>
+    <label class="fld"><span>Slide title</span><input data-sl="title" maxlength="100" value="${esc(st.title || '')}" placeholder="e.g. Set-up"></label>
     <label class="fld"><span>Slide notes</span><textarea class="notes" data-sl="note" maxlength="3000" placeholder="Organisation, rules, coaching points, progressions">${esc(st.note || '')}</textarea></label>
-    <div class="seg"><button class="chip" aria-pressed="${doc.notesPanel !== false}" data-go="notespanel">Show notes beside the pitch on large screens</button></div>
+    <div class="seg lgonly"><button class="chip" aria-pressed="${doc.notesPanel !== false}" data-go="notespanel">Show notes beside the pitch</button></div>
     <div class="slideacts"><button class="chip" data-go="dupslide">${icon('copy')}<span>Duplicate slide</span></button>${n > 1 ? `<button class="chip danger" data-go="delslide">${icon('trash')}<span>Delete slide</span></button>` : ''}</div>
     ${toc}`];
   },
@@ -3722,34 +4114,7 @@ const SHEETS = {
     <div class="btnrow"><button class="btn ghost" data-go="importpaste">Import text</button></div>
     <p class="note">Imported boards are added to Sessions and the first one opens. The board you have open now stays saved. On a computer you can also drop files anywhere on the board.</p>`],
   new: () => ['New session', `<div class="list">${row('newblank', 'Blank pitch', 'Keeps your floor and board view')}${row('newkick', 'Kick-off, 11 v 11', '4-3-3 against 4-4-2')}${row('newstadium', 'Stadium line-up, 11 v 11', 'Both teams under the floodlights')}${row('newdemo', 'Demo: breaking the first line', 'Three animated slides')}</div><div class="list">${row('import', 'Import from this device', 'Board files or a game-model pack')}</div><p class="note">The session you have open is already saved. Find it again in Sessions.</p>`],
-  help: () => ['Gestures and shortcuts', `<dl class="help">
-    <dt>Move</dt><dd>Drag any player, ball, arrow or zone. Tap to select, double-tap a player to rename it.</dd>
-    <dt>Slides</dt><dd>Press + to copy the current slide, move players, then press play. Players glide between slides, new drawings animate in (arrows grow, zones are traced, text writes itself) and dotted trails show where each player came from. Choose how and when in Pitch and view. With reduced motion turned on, play cuts between slides and keeps the trails visible.</dd>
-    <dt>Playback</dt><dd>The playback button beside + sets how slides play (through, or one tap per slide), the speed, looping and how drawings appear. In tap mode, tap the board or press Space, the right arrow or a presenter clicker for the next move; tap the left edge or press the left arrow to go back.</dd>
-    <dt>Slide zoom</dt><dd>Pinch the board to zoom a slide, or use Ctrl or ⌘ with the scroll wheel. Tap the percentage to see the whole pitch again.</dd>
-    <dt>Slide notes</dt><dd>Tap the current slide number to give the slide a title and notes, and to see every slide in order. Titles written as “Section — Slide” group slides into sections. On a large screen the notes sit beside the pitch; exported images include them.</dd>
-    <dt>Lock</dt><dd>Select an item, or several, and tap Lock (or press L). A small padlock marks it: taps, drags and box-selections pass straight through, on every slide, and it still plays. With Move, Lock set-up locks every cone, goal, zone and area line in one tap. Tap a locked item with nothing selected to unlock it, or use Unlock all.</dd>
-    <dt>Several at once</dt><dd>Drag on empty grass to box-select, long-press to add or remove one, or Shift-click. The bar then sets colour, opacity and marking for all of them, and Align holds players level (Flat line), puts them in one lane (Same lane) or spaces them evenly (Even gaps).</dd>
-    <dt>Player photos</dt><dd>Select a player, Edit, Add photo. The headshot shows on that player in every slide, with the number on a badge. Copies keep the photo.</dd>
-    <dt>Edit once, every slide</dt><dd>A player's label, number, name, side, colour and photo are the same on every slide it appears on, so changing them on one slide changes them on all. A cone or goal keeps one colour too. Position, Mark and opacity stay slide by slide. Copy makes a new player with its own details.</dd>
-    <dt>Video and pictures</dt><dd>Board menu, Add video or picture puts a clip or a screenshot on a slide, and every tool draws on it. Players become markers: discs on the ground under the real players; join them with Link arrows or a Shape. On a video, play or scrub to a moment and draw. Once a slide has drawings, moving the video on offers Pause here, which adds the next pause point. Playing the slides plays the clip to each pause point, stops, and draws what you added. With footage on the board, + asks what comes next: the next pause point, the same frame again, or a tactic board. ← and → step one frame (Shift for a second), K plays and pauses. Clips and pictures stay on this device; a shared board file carries its pictures, and asks for the clip on the other device.</dd>
-    <dt>Duplicate a slide</dt><dd>Open the slide, then tap the copy button beside its number (or press D, or use Duplicate slide in its notes). The copy has the same players, drawings, view, title and notes, and goes straight after the original; drag it anywhere in the strip. + is different: it adds the next slide, continuing from the one you are on.</dd>
-    <dt>Slide order</dt><dd>Hold a slide number, then drag it left or right and let go. With a mouse, just drag it. With the keyboard, focus a slide and press Alt with an arrow key.</dd>
-    <dt>Import</dt><dd>Board menu, then Import boards: choose board files or a game-model pack from this device, paste board text, or drop files onto the board on a computer. Back up all in Sessions saves every session in one file.</dd>
-    <dt>Slide view</dt><dd>Each slide keeps its own zoom. Pinch with two fingers, use the zoom buttons in the corner, or hold Ctrl or ⌘ and scroll. Once zoomed in, pinch or scroll to pan. The camera glides between slides when you play, change slide or export. Tap the percentage to see the whole pitch again.</dd>
-    <dt>Stadium</dt><dd>In Pitch and view, switch the board view to Stadium to film any floor under the floodlights, and drag the camera angle from straight down to low and dramatic. Everything still lands exactly under your finger, and arrows and zones lie flat on the grass.</dd>
-    <dt>Arrows that follow players</dt><dd>Start or finish an arrow on a player and it stays attached when that player moves or animates. Drag the white middle handle to bend it.</dd>
-    <dt>Pinned shapes</dt><dd>With Zones, then Shape, tap players as corners. The shape stretches with them, which is handy for rest defence or pressing traps.</dd>
-    <dt>Half-pitch view</dt><dd>Anything outside the half you’re looking at is parked on the edge, with an arrow pointing to where it really is. Drag it in, or use Squeeze in to fit every slide into the half.</dd>
-    <dt>Select several</dt><dd>With Move, drag across empty grass to box-select, long-press tokens to add or remove them, or use Select all. Drag any selected item to move them all; arrows and shapes pinned to players follow along.</dd>
-    <dt>Ball sounds</dt><dd>Each pass or shot makes one kick sound as the ball is played. A ball a player carries is silent. Exported videos include the sounds. Turn them off in Playback; the choice is kept on this device.</dd>
-    <dt>Play drawings together</dt><dd>Drawings draw in one after another, in the order you drew them. To make some start at the same moment, select them and tap Together; the group takes one turn. Select one of them to see its partners outlined: All selects the whole group, Apart takes that drawing out.</dd>
-    <dt>Rotate text</dt><dd>Select a label and drag the round handle above it. It snaps to 15° steps; Level resets it.</dd>
-    <dt>Crests, flags and branding</dt><dd>Board menu, Teams: upload an image for each side and it fills every player token. Board menu, Branding: your board name and logo run round the stadium and sign every export.</dd>
-    <dt>Sessions</dt><dd>Every session saves itself on this device as you work. Open Sessions from the top bar to start a new one, or reopen, rename, duplicate or delete a saved one.</dd>
-    <dt>Export</dt><dd>Export slides saves the slides you tick as images, one PNG each, zipped together when there are several. The Video tab records the whole animation with its camera moves.</dd>
-    <dt>Full-screen pitch</dt><dd>The corner button at the end of the slides bar hides every toolbar. A small bar keeps undo, slides and play within reach.</dd>
-    <dt>Keyboard</dt><dd><kbd>1</kbd> to <kbd>7</kbd> tools, <kbd>Space</kbd> play, <kbd>F</kbd> full screen, <kbd>+</kbd> and <kbd>-</kbd> zoom the slide, <kbd>0</kbd> shows the whole pitch, <kbd>⌘Z</kbd> or <kbd>Ctrl Z</kbd> undo, <kbd>Delete</kbd> remove, arrow keys nudge, <kbd>Shift</kbd>-click to add to a selection, <kbd>⌘A</kbd> or <kbd>Ctrl A</kbd> select all. In any row of options, arrow keys move between choices.</dd></dl>`],
+  help: () => ['Gestures and shortcuts', `<details class="hsec"><summary><span><b>Move and select</b><small>Drag, box-select, link, align and lock</small></span>${icon('chev')}</summary><dl class="help"><dt>Move</dt><dd>Drag any player, ball, arrow or zone. Tap to select, double-tap a player to rename it.</dd><dt>Select several</dt><dd>With Move, drag across empty grass to box-select or long-press tokens to add or remove them. Select everything on this slide is in the board menu. Drag any selected item to move them all; arrows, links and shapes pinned to players follow along.</dd><dt>Several at once</dt><dd>Drag on empty grass to box-select, long-press to add or remove one, or Shift-click. The bar then works on all of them: Link joins players with lines that follow them (a compact group closes into a loop), Swap team moves players to the other side, Mark, Colour, Opacity and Style change them together, and Align holds players level (Flat line), puts them in one lane (Same lane) or spaces them evenly (Even gaps).</dd><dt>Lock</dt><dd>Select an item, or several, and tap Lock (or press L). A small padlock marks it, and while Move is on it is faintly outlined: taps, drags and box-selections pass straight through, on every slide, and it still plays. Lock set-up in the board menu locks every cone, goal, zone and area line in one tap. Tap a locked item with nothing selected to unlock it, or use Unlock all in the board menu.</dd></dl></details><details class="hsec"><summary><span><b>Players and teams</b><small>Labels, photos, crests and colours</small></span>${icon('chev')}</summary><dl class="help"><dt>Edit once, every slide</dt><dd>A player's label, number, name, side, colour and photo are the same on every slide it appears on, so changing them on one slide changes them on all. A cone or goal keeps one colour too. Position, Mark and opacity stay slide by slide. Copy makes a new player with its own details.</dd><dt>Player photos</dt><dd>Select a player, Edit, Add photo. The headshot shows on that player in every slide, with the number on a badge. Copies keep the photo.</dd><dt>Crests, flags and branding</dt><dd>Board menu, Teams: upload an image for each side and it fills every player token. Board menu, Branding: your board name and logo run round the stadium and sign every export.</dd></dl></details><details class="hsec"><summary><span><b>Drawing</b><small>Arrows, links, zones and text</small></span>${icon('chev')}</summary><dl class="help"><dt>Arrows that follow players</dt><dd>Start or finish an arrow on a player and it stays attached when that player moves or animates. Drag the white middle handle to bend it.</dd><dt>Pinned shapes</dt><dd>With Zones, then Shape, tap players as corners. The shape stretches with them, which is handy for rest defence or pressing traps.</dd><dt>Play drawings together</dt><dd>Drawings draw in one after another, in the order you drew them. To make some start at the same moment, select them and tap Together; the group takes one turn. Select one of them to see its partners outlined: All selects the whole group, Apart takes that drawing out.</dd><dt>Rotate text</dt><dd>Select a label and drag the round handle above it. It snaps to 15° steps; Level resets it.</dd></dl></details><details class="hsec"><summary><span><b>Slides and playback</b><small>Build a move slide by slide, then play it</small></span>${icon('chev')}</summary><dl class="help"><dt>Slides</dt><dd>Press + to copy the current slide, move players, then press play. Players glide between slides, new drawings animate in (arrows grow, zones are traced, text writes itself) and dotted trails show where each player came from. Choose how and when in Pitch and view. With reduced motion turned on, play cuts between slides and keeps the trails visible.</dd><dt>Playback</dt><dd>The playback settings set how slides play (through, or one tap per slide), the speed, looping and how drawings appear. They sit beside + on a larger screen and in the board menu on a phone. In tap mode, tap the board or press Space, the right arrow or a presenter clicker for the next move; tap the left edge or press the left arrow to go back.</dd><dt>Slide notes</dt><dd>Tap the current slide number to give the slide a title and notes, and to see every slide in order. Titles written as “Section — Slide” group slides into sections. On a large screen the notes sit beside the pitch; exported images include them.</dd><dt>Duplicate a slide</dt><dd>Tap the current slide number, then Duplicate slide (or press D). The copy has the same players, drawings, view, title and notes, and goes straight after the original; drag it anywhere in the strip. Delete slide is in the same place. + is different: it adds the next slide, continuing from the one you are on.</dd><dt>Slide order</dt><dd>Hold a slide number, then drag it left or right and let go. With a mouse, just drag it. With the keyboard, focus a slide and press Alt with an arrow key.</dd><dt>Ball sounds</dt><dd>Each pass or shot makes one kick sound as the ball is played. A ball a player carries is silent. Exported videos include the sounds. Turn them off in Playback; the choice is kept on this device.</dd></dl></details><details class="hsec"><summary><span><b>View</b><small>Zoom, stadium, half pitch and full screen</small></span>${icon('chev')}</summary><dl class="help"><dt>Slide view</dt><dd>Each slide keeps its own zoom. Pinch with two fingers, use the zoom buttons in the corner, or hold Ctrl or ⌘ and scroll. Once zoomed in, pinch or scroll to pan. Tap Fit to see the whole pitch again. The camera glides between slides when you play, change slide or export.</dd><dt>Stadium</dt><dd>In Pitch and view, switch the board view to Stadium to film any floor under the floodlights, and drag the camera angle from straight down to low and dramatic. Everything still lands exactly under your finger, and arrows and zones lie flat on the grass.</dd><dt>Half-pitch view</dt><dd>Anything outside the half you’re looking at is parked on the edge, with an arrow pointing to where it really is. Drag it in, or use Squeeze in to fit every slide into the half.</dd><dt>Full-screen pitch</dt><dd>The full-screen button hides every toolbar: it is in the top bar on a phone and at the end of the slides bar on a larger screen. A small bar keeps undo, slides and play within reach.</dd></dl></details><details class="hsec"><summary><span><b>Video and pictures</b><small>Draw on a clip or a screenshot</small></span>${icon('chev')}</summary><dl class="help"><dt>Video and pictures</dt><dd>Board menu, Add video or picture puts a clip or a screenshot on a slide, and every tool draws on it. Players become markers: discs on the ground under the real players; join them with Link arrows or a Shape. On a video, play or scrub to a moment and draw. Once a slide has drawings, moving the video on offers Pause here, which adds the next pause point. Playing the slides plays the clip to each pause point, stops, and draws what you added. With footage on the board, + asks what comes next: the next pause point, the same frame again, or a tactic board. ← and → step one frame (Shift for a second), K plays and pauses. Clips and pictures stay on this device; a shared board file carries its pictures, and asks for the clip on the other device.</dd></dl></details><details class="hsec"><summary><span><b>Sessions, import and export</b><small>Save, share and back up</small></span>${icon('chev')}</summary><dl class="help"><dt>Sessions</dt><dd>Every session saves itself on this device as you work. Open Sessions from the folder button in the top bar (or the board menu) to start a new one, or reopen, rename, duplicate or delete a saved one.</dd><dt>Import</dt><dd>Board menu, then Import boards: choose board files or a game-model pack from this device, paste board text, or drop files onto the board on a computer. Back up all in Sessions saves every session in one file.</dd><dt>Export</dt><dd>Export slides saves the slides you tick as images, one PNG each, zipped together when there are several. The Video tab records the whole animation with its camera moves.</dd></dl></details>` + (matchMedia('(hover:hover) and (pointer:fine)').matches ? `<details class="hsec"><summary><span><b>Keyboard</b><small>Shortcuts for a computer</small></span>${icon('chev')}</summary><dl class="help"><dt>Keys</dt><dd><kbd>1</kbd> to <kbd>7</kbd> tools, <kbd>Space</kbd> play, <kbd>F</kbd> full screen, <kbd>+</kbd> and <kbd>-</kbd> zoom the slide, <kbd>0</kbd> shows the whole pitch, <kbd>⌘Z</kbd> or <kbd>Ctrl Z</kbd> undo, <kbd>Delete</kbd> remove, arrow keys nudge, <kbd>Shift</kbd>-click to add to a selection, <kbd>⌘A</kbd> or <kbd>Ctrl A</kbd> select all. In any row of options, arrow keys move between choices.</dd></dl></details>` : '')],
   player: id => {
     const it = getItem(id); if (!it) return ['Edit player', '<div class="empty"><p class="et">This player is no longer on the board</p><p class="ed">Undo brings it back.</p></div>'];
     return ['Edit player', `<div class="grid2"><label class="fld"><span>Position label</span><input data-pe="label" maxlength="4" value="${esc(it.label || '')}" placeholder="CB" data-autofocus></label><label class="fld"><span>Number</span><input data-pe="num" inputmode="numeric" maxlength="3" value="${it.num ?? ''}"></label></div>
@@ -3847,7 +4212,8 @@ $('#sheetBody').addEventListener('click', e => {
   if (ds.imgfit) { doc.teamImg[ds.imgfit].fit = ds.val; persist(); renderAll(); updateOpts(); renderSheet(); return; }
   if (ds.imggk) { const ti = doc.teamImg[ds.imggk]; ti.gk = !ti.gk; persist(); renderAll(); updateOpts(); renderSheet(); return; }
   if (ds.imgdel) { doc.teamImg[ds.imgdel] = null; persist(); renderAll(); updateOpts(); renderSheet(); return; }
-  if (ds.team) { doc.teams[ds.team] = ds.c || null; persist(); renderAll(); updateOpts(); renderSheet(); return; }
+  if (ds.tpick) { teamPick = teamPick === ds.tpick ? null : ds.tpick; renderSheet(); const t = $(`#sheetBody [data-tpick="${ds.tpick}"]`); if (t) t.focus({ preventScroll: true }); return; }
+  if (ds.team) { const k = ds.team; doc.teams[k] = ds.c || null; teamPick = null; persist(); renderAll(); updateOpts(); renderSheet(); const t = $(`#sheetBody [data-tpick="${k}"]`); if (t) t.focus({ preventScroll: true }); return; }
   if (ds.fside) { formSide = ds.val; renderSheet(); return; }
   if (ds.form) { doc.form[formSide].key = ds.form; applyFormation(formSide); persist(); renderAll(); renderSheet(); return; }
   if (ds.pphoto) { imgSide = 'ph:' + sheetArg; $('#imgIn').click(); return; }
@@ -3888,7 +4254,10 @@ $('#sheetBody').addEventListener('click', e => {
   if (ds.confirmdel) { const lib = (store.get('hs.lib') || []).filter(x => x.id !== ds.confirmdel); store.set('hs.lib', lib); confirmDel = null; renderSheet(); const n = $('#sheetBody .row, #sheetBody .btn'); if (n) n.focus({ preventScroll: true }); return; }
   switch (ds.go) {
     case 'boards': openSheet('sessions'); break;
-    case 'session': case 'sessions': case 'branding': case 'formation': case 'teams': case 'pitch': case 'new': case 'help': case 'export': openSheet(ds.go); break;
+    case 'session': case 'sessions': case 'branding': case 'formation': case 'teams': case 'pitch': case 'new': case 'help': case 'export': case 'playback': openSheet(ds.go); break;
+    case 'selall': closeSheet(); selectAll(); break;
+    case 'locksetup': closeSheet(); lockSetup(); break;
+    case 'unlockall': closeSheet(); unlockAll(); break;
     case 'dupsession': { flushLib(); const ok = duplicateSession(doc.id); menuNote.dup = ok ? { ok: true, text: 'Copy added to Sessions' } : { ok: false, text: 'Couldn’t save: this device’s storage is full.' }; renderSheet(); break; }
     case 'blogo': imgSide = 'brand'; $('#imgIn').click(); break;
     case 'blogodel': brand.logo = null; brand.centre = false; saveBrand(); renderPitch(); renderSheet(); break;
@@ -4163,7 +4532,7 @@ function slideSVG(i, px) {
     const x1 = Math.min(vb[0], e.x1), y1 = Math.min(vb[1], e.y1), x2 = Math.max(vb[0] + vb[2], e.x2), y2 = Math.max(vb[1] + vb[3], e.y2);
     vb = [x1, y1, x2 - x1, y2 - y1];
   }
-  renderItems(doc.steps[i].items, { ghost: false, ui: false, bench: false });
+  renderItems(doc.steps[i].items, { ghost: false, ui: false, bench: false, print: true });
   const sc = px / Math.max(vb[2], vb[3]), w = Math.round(vb[2] * sc), h = Math.round(vb[3] * sc);
   const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb.map(f).join(' ')}" width="${w}" height="${h}">${pitchSvg.innerHTML}${itemSvg.innerHTML}</svg>`;
   doc.cur = keep; stageI = keepS; syncStage(); renderItemsNow();
@@ -4378,7 +4747,7 @@ async function recordVideo(q, onProg, cancelled) {
     const fr = frameAt(tl, t);
     stageI = fr.cur; syncStage();
     const md = stageMedia(), vb = md ? fitAspect(vbForView(fr.view, baseVB), VW / VH) : vbForView(fr.view, base);
-    renderItems(fr.items, { ghost: false, ui: false, bench: false });
+    renderItems(fr.items, { ghost: false, ui: false, bench: false, print: true });
     const items = await svgImage(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="${vb.map(f).join(' ')}" width="${VW}" height="${VH}">${itemSvg.innerHTML}</svg>`);
     ctx.fillStyle = md ? MTHEME.bg : fill; ctx.fillRect(0, 0, VW, VH);
     if (md) { const src = await frameOf(md, fr.mt), r = mediaRect(md), ks = VW / vb[2]; if (src) ctx.drawImage(src, (r.x - vb[0]) * ks, (r.y - vb[1]) * ks, r.w * ks, r.h * ks); }
@@ -4552,8 +4921,11 @@ itemSvg.addEventListener('wheel', e => {
 $('#sheetBody').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.renin) { e.preventDefault(); const b = $('#sheetBody [data-rensave]'); if (b) b.click(); } });
 renderDock(); updateOpts(); applyView(); renderPitch(); renderAll();
 if ((items().length || doc.steps.length > 1) && !(store.get('hs.lib') || []).some(b => b.id === doc.id)) saveToLib(true);
-new ResizeObserver(() => { notesEl.classList.toggle('on', notesWanted()); if (notesEl.classList.contains('on')) { notesKey = ''; renderNotes(); } layoutOverlays(true); if (applyView()) renderPitch(); renderItemsNow(); }).observe(stage);
+new ResizeObserver(() => { if ($('#toast').classList.contains('show')) placeToast($('#toast')); notesEl.classList.toggle('on', notesWanted()); if (notesEl.classList.contains('on')) { notesKey = ''; renderNotes(); } layoutOverlays(true); if (applyView()) renderPitch(); renderItemsNow(); }).observe(stage);
 coarse.addEventListener && coarse.addEventListener('change', () => layoutOverlays());
+// Turning the phone moves the slides, options and selection between the bottom bars and the side rail.
+railMQ.addEventListener && railMQ.addEventListener('change', () => { closePop(); updateOpts(); renderAll(); layoutOverlays(); });
+$('#opts').addEventListener('scroll', () => edgeFade($('#opts')), { passive: true });
 // Belt and braces for mobile browsers that still nudge the page while rotating.
 const pinPage = () => { if (window.scrollX || window.scrollY) window.scrollTo(0, 0); document.documentElement.scrollTop = 0; document.body.scrollTop = 0; };
 window.addEventListener('resize', pinPage); window.addEventListener('orientationchange', () => { pinPage(); setTimeout(() => { pinPage(); layoutOverlays(); }, 350); });
@@ -4562,7 +4934,7 @@ layoutOverlays();
 if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => renderItemsNow());
 if (firstRun) setTimeout(() => toast('Press play to watch the move, or drag any player.'), 700);
 try { if (window.claude && typeof window.claude.use === 'function') window.claude.use('downloads').then(d => { downloads = d; if (sheetKind === 'export') renderSheet(); }).catch(() => {}); } catch (e) {}
-window.__hs = { get doc() { return doc; }, play, setTool, zoomBy, gotoStep, makeZip };
+window.__hs = { get doc() { return doc; }, play, setTool, zoomBy, gotoStep, makeZip, select: ids => { setGroup(ids); renderAll(); }, get tokenPx() { return tokenR() * scrPx * 2; }, get scrPx() { return scrPx; } };
 })();
 </script>
 </body>
