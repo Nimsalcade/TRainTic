@@ -107,7 +107,10 @@ b,strong,h1,h2,h3{font-weight:500}
 #stage{--it:0px;--ir:0px;--ib:0px;--il:0px}
 /* The pitch fits inside the space the floating controls leave free; the stands still run to the edges. */
 #stage>svg{position:absolute;left:var(--il);top:var(--it);width:calc(100% - var(--il) - var(--ir));height:calc(100% - var(--it) - var(--ib) - var(--sb,0px));display:block;letter-spacing:0;overflow:visible}
-#pitchSvg{pointer-events:none;will-change:transform}
+/* The pitch is drawn once into the page's base layer; only the players, which move every frame, get a layer of their
+   own. (A separate layer for the stadium ran over the graphics memory budget on laptops and showed black tiles.) */
+#pitchSvg{pointer-events:none}
+#itemSvg{will-change:transform}
 /* media slides: a screenshot or a video frame sits where the pitch would be */
 #mediaLayer{position:absolute;left:0;top:0;width:10px;height:10px;transform-origin:0 0;pointer-events:none;display:none;background:#000;overflow:hidden}
 #stage.media #mediaLayer{display:block}
@@ -268,7 +271,7 @@ body.dropping::after{content:'Drop board files, videos or images';position:fixed
 .tocrow.on .n{color:var(--accent-strong)}
 .slideacts{display:flex;flex-wrap:wrap;gap:var(--space-2);margin-top:var(--space-3)}
 .slideacts .chip.danger{color:var(--danger)}
-.step .bar{position:absolute;left:var(--space-2);right:var(--space-2);bottom:5px;height:2px;border-radius:2px;background:var(--accent);transform-origin:left;transform:scaleX(0)}
+.step .bar{position:absolute;left:var(--space-2);right:var(--space-2);bottom:5px;height:2px;border-radius:2px;background:var(--accent);transform-origin:left;transform:scaleX(0);will-change:transform}
 .spd.mode{min-width:auto;padding:0 var(--space-3)}
 .spd.mode[aria-pressed="true"]{border-color:var(--accent);color:var(--accent-strong);background:var(--accent-subtle)}
 #taphint{position:absolute;left:50%;bottom:16px;z-index:6;transform:translate(-50%,8px);display:flex;align-items:center;gap:10px;padding:8px 8px 8px 14px;border-radius:999px;background:rgba(10,12,15,.78);color:#fff;font-size:13px;font-weight:500;white-space:nowrap;pointer-events:none;opacity:0;transition:opacity .2s,transform .2s;-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px)}
@@ -1239,8 +1242,17 @@ function vbForView(v, base = baseVB) {
   c = { x: clamp(c.x, bx, bx + bw), y: clamp(c.y, by, by + bh) };
   return [c.x - w / 2, c.y - h / 2, w, h];
 }
+// Setting a viewBox makes the browser repaint and re-rasterise the whole pitch, even to the same value. Playback asks
+// for the camera on every frame, so an unchanged view is skipped: otherwise a laptop re-rasterises the stadium 60
+// times a second and shows unfinished tiles as black blocks. vbNow is cleared whenever the stage is resized.
+// Setting a viewBox makes the browser repaint the whole pitch, even to the same value. Playback asks for the camera on
+// every frame, so an unchanged view is skipped; otherwise a laptop repaints the stadium 60 times a second for nothing.
+// vbNow is cleared whenever the stage is resized.
+let vbNow = '';
 function setVB(vb) {
-  const s = vb.map(f).join(' '); pitchSvg.setAttribute('viewBox', s); itemSvg.setAttribute('viewBox', s); placeMedia();
+  const s = vb.map(f).join(' ');
+  if (s === vbNow) return;
+  vbNow = s; pitchSvg.setAttribute('viewBox', s); itemSvg.setAttribute('viewBox', s); placeMedia();
   // Screen pixels per metre, for the 44 px tap targets and the padlock size; tokens themselves don't depend on it.
   const bx = itemSvg.getBoundingClientRect(), px = bx.width && vb[2] && vb[3] ? Math.min(bx.width / vb[2], bx.height / vb[3]) : 0;
   if (px && Math.abs(px - scrPx) > scrPx * .05) { scrPx = px; if (!playing && stageI == null) scheduleRender(); }
@@ -1318,6 +1330,7 @@ function endPinch() { pinch = null; commit(); }
 const coarse = matchMedia('(pointer:coarse)');
 let laying = false;
 // Decides where the floating controls sit and keeps the pitch out from under them.
+const ovSize = { zw: 44, zh: 44, vh: 56 };
 function layoutOverlays(skipFit) {
   if (laying) return; laying = true;
   try {
@@ -1332,9 +1345,12 @@ function layoutOverlays(skipFit) {
     const nw = r.width >= 1500 ? 380 : 330;
     stage.style.setProperty('--notes-w', nw + 'px');
     if (notesEl.classList.contains('on')) il = nw + 24;
+    // Playback hides the zoom buttons and the video bar; their room is kept (last measured size), so the pitch
+    // doesn't jump sideways and repaint when play starts and stops.
+    if (zb.offsetWidth) ovSize.zw = zb.offsetWidth, ovSize.zh = zb.offsetHeight;
     if (focusMode) { if (wide) ir = fb.offsetWidth + 24; else ib = fb.offsetHeight + 24; }
-    else if (showZoom && fine) { if (wide) ir = zb.offsetWidth + 24; else it = zb.offsetHeight + 24; }
-    const vbEl = $('#vbar'); if (vbEl && !vbEl.hidden) ib += vbEl.offsetHeight + 20;
+    else if (showZoom && fine) { if (wide) ir = ovSize.zw + 24; else it = ovSize.zh + 24; }
+    const vbEl = $('#vbar'); if (vbEl && !vbEl.hidden) { if (vbEl.offsetHeight) ovSize.vh = vbEl.offsetHeight; ib += ovSize.vh + 20; }
     const key = `${it}|${ir}|${ib}|${il}`;
     if (key === stage.dataset.ins) return;
     stage.dataset.ins = key;
@@ -1342,9 +1358,12 @@ function layoutOverlays(skipFit) {
     if (!skipFit) { if (applyView()) renderPitch(); renderItemsNow(); }
   } finally { laying = false; }
 }
+// Only touches the page when the zoom level (or full-screen) actually changed: the camera asks for it every frame.
+let zbKey = '';
 function updateZoomBar() {
   const zb = $('#zoombar'); if (!zb || !baseVB) return;
   const z = (dispView || viewOf(doc.cur)).z, pc = Math.round(z * 100), lab = zb.querySelector('[data-z="fit"]');
+  const key = `${pc}|${focusMode}|${coarse.matches}`; if (key === zbKey) return; zbKey = key;
   // "Fit" says what the button does; the zoom level is in its label and tooltip.
   if (lab) { lab.textContent = 'Fit'; lab.disabled = Math.abs(z - 1) < .005; lab.setAttribute('aria-label', `Slide zoom ${pc}%. Show the whole pitch`); lab.title = `Zoom ${pc}%. Show the whole pitch (0)`; }
   const zi = zb.querySelector('[data-z="in"]'), zo = zb.querySelector('[data-z="out"]');
@@ -3244,7 +3263,7 @@ document.addEventListener('input', e => {
 // Each tool's options fit one row on a phone: its types (icon-only on an upright phone, with the chosen one named),
 // then one Colour chip that opens the shared colour popover. Kit opens a 4-column grid. Move has no row: its actions
 // are in the board menu, so the pitch gets the height (in the sideways rail they stay, as there is room).
-const APPVER = '27.3';
+const APPVER = '27.4';
 const SHORT = { a: 'A', b: 'B', gkA: 'GK A', gkB: 'GK B', shadow: 'Shadow' };
 function updateOpts() {
   const t = T(), el = $('#opts');
@@ -4964,7 +4983,7 @@ itemSvg.addEventListener('wheel', e => {
 $('#sheetBody').addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.dataset && e.target.dataset.renin) { e.preventDefault(); const b = $('#sheetBody [data-rensave]'); if (b) b.click(); } });
 renderDock(); updateOpts(); applyView(); renderPitch(); renderAll();
 if ((items().length || doc.steps.length > 1) && !(store.get('hs.lib') || []).some(b => b.id === doc.id)) saveToLib(true);
-new ResizeObserver(() => { if ($('#toast').classList.contains('show')) placeToast($('#toast')); notesEl.classList.toggle('on', notesWanted()); if (notesEl.classList.contains('on')) { notesKey = ''; renderNotes(); } layoutOverlays(true); if (applyView()) renderPitch(); renderItemsNow(); }).observe(stage);
+new ResizeObserver(() => { vbNow = ''; zbKey = ''; if ($('#toast').classList.contains('show')) placeToast($('#toast')); notesEl.classList.toggle('on', notesWanted()); if (notesEl.classList.contains('on')) { notesKey = ''; renderNotes(); } layoutOverlays(true); if (applyView()) renderPitch(); renderItemsNow(); }).observe(stage);
 coarse.addEventListener && coarse.addEventListener('change', () => layoutOverlays());
 // Turning the phone moves the slides, options and selection between the bottom bars and the side rail.
 railMQ.addEventListener && railMQ.addEventListener('change', () => { closePop(); updateOpts(); renderAll(); layoutOverlays(); });
