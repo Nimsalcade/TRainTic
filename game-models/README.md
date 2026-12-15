@@ -58,3 +58,25 @@ Import it with **Board menu → Import boards**. It opens in tap mode: each tap 
 ## Game model · Flexible 4-2-3-1 · Possession on purpose
 
 `game-model-4-2-3-1.json` is one board of 96 animated slides: the idea (draw, find, face forward, accelerate), identity, shape and roles (DLPs beside the centre-backs, deep fullbacks, inverted wingers, the 10 in the right half-space, the 9 on a blind side), eight non-negotiables, patterns P1-P7 and a training week with sessions T1-T5. The opponent's 4-4-2 reacts on every slide.
+
+## Game model · The Blindside Relay
+
+`blindside-relay-game-model.json` is one board of 136 animated slides built from the coaching notes *The Blindside Relay* (five pages, open play): play short on one side, send the midfielder from the other side through the gap, and give the defender watching the ball a second player behind him.
+
+| Section | Slides |
+| --- | --- |
+| 00 Introduction | Cover, the picture, how to read the diagrams, contents |
+| 01 The idea | One sentence, two problems for one defender, the trigger and three decisions, choose the pass first, non-negotiables, four moments |
+| 02 Shapes | 4-3-2-1 without the ball, 2-3-2-3 with it, the 3+1 cover on each side, who should play where |
+| 03 Roles | 4 & 5, 3 & 2, 6, 8 & 10, 11 & 7, 9, goalkeeper |
+| 04 Reading the defender | He follows 11 · he holds · they track 10 |
+| 05 Patterns | P1 he closes late (the Relay) · P2 9 bends · P3 11 turns · P4 find 7 inside · P5 lane blocked: 3 or 6 · P6 the Relay on the right · P7 when 8 is marked |
+| 06 The pass rule | Forward, carry, bounce back, the open central player, the early shot inside 10 m |
+| 07 Out of possession | The 4-3-2-1 mid-block against a 4-2-3-1: full-back trap, the switch, into their 10 |
+| 08 Transitions | Losing it: close, block, protect, the switch, recover. Winning it: forward if clear |
+| 09 Opponents | The six tougher opponents, the 3-4-2-1, a 4-3-2-1 that marks 6, the other four |
+| 10 What the tests say | Both results tables as charts, head to head, what was tested and what is missing |
+| 11 Training groups | G1 back four + 6 + GK · G2 midfield + inside forwards · G3 front five · G4 full-backs |
+| 12 Full-team training | F1 shadow play · F2 phase of play · F3 counter-press game · F4 the field test · F5 the week · F6 player card |
+
+The opponent reacts on every slide. Numbers are quoted as the notes give them; anything marked "our working version" or "our reading", the goalkeeper's role and all training sessions were added for this model. The board opens in landscape and tap mode. Import it with **Board menu → Import boards**.
