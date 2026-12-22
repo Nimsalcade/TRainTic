@@ -658,6 +658,7 @@ textarea.json{width:100%;height:160px;font:400 var(--text-base)/1.45 var(--font-
       <span class="ttl"><b id="ttlMain">Untitled board</b><small id="ttlSub"></small></span><span class="vh">, edit session details</span>
     </button>
     <button class="ib" id="btnSessions" aria-label="Sessions" title="Sessions"></button>
+    <a class="ib" id="btnVideo" href="video.html" aria-label="Video analysis" title="Video analysis: break down match footage"></a>
     <button class="ib wd" id="btnUndo" aria-label="Undo" title="Undo"></button>
     <button class="ib wd" id="btnRedo" aria-label="Redo" title="Redo"></button>
     <button class="ib wd" id="btnPitch" aria-label="Pitch and view" title="Pitch and view"></button>
@@ -793,6 +794,7 @@ function cname(c) {
 
 /* ---------- icons ---------- */
 const ICON = {
+  vstudio: '<rect x="2.5" y="5" width="14" height="14" rx="2.5"/><path d="m16.5 10 5-3v10l-5-3"/><ellipse cx="9.5" cy="15" rx="4" ry="1.5"/><path d="M9.5 13.5V9"/>',
   move: '<path d="M12 3v18M3 12h18"/><path d="m9 6 3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
   player: '<circle cx="12" cy="8" r="3.6"/><path d="M5 20.5c.8-3.7 3.6-5.6 7-5.6s6.2 1.9 7 5.6"/>',
   arrow: '<path d="M4 19c3-7 8-11 15-13"/><path d="m14 4.6 5 1.4-2 4.7"/>',
@@ -3263,7 +3265,7 @@ document.addEventListener('input', e => {
 // Each tool's options fit one row on a phone: its types (icon-only on an upright phone, with the chosen one named),
 // then one Colour chip that opens the shared colour popover. Kit opens a 4-column grid. Move has no row: its actions
 // are in the board menu, so the pitch gets the height (in the sideways rail they stay, as there is room).
-const APPVER = '27.4';
+const APPVER = '28.0';
 const SHORT = { a: 'A', b: 'B', gkA: 'GK A', gkB: 'GK B', shadow: 'Shadow' };
 function updateOpts() {
   const t = T(), el = $('#opts');
@@ -3859,7 +3861,7 @@ function updateTop() {
   if (focusMode) updateFbar();
 }
 $('#btnUndo').innerHTML = icon('undo'); $('#btnRedo').innerHTML = icon('redo');
-$('#btnPitch').innerHTML = icon('pitch'); $('#btnMenu').innerHTML = icon('menu'); $('#btnFocusTop').innerHTML = icon('expand');
+$('#btnPitch').innerHTML = icon('pitch'); $('#btnMenu').innerHTML = icon('menu'); $('#btnVideo').innerHTML = icon('vstudio'); $('#btnFocusTop').innerHTML = icon('expand');
 $('#btnFocusTop').onclick = () => setFocus(true);
 $('#sheetClose').innerHTML = icon('close');
 $('#btnUndo').onclick = undo; $('#btnRedo').onclick = redo;
@@ -4060,7 +4062,7 @@ const SHEETS = {
   menu: () => { const nl = lockedIds().length, ns = setupIds(false).length, pb = `${doc.playMode === 'tap' ? 'Tap for each slide' : 'Play through'}, ${doc.speed}×${doc.loop ? ', loop' : ''}`; return ['Board', `
     <div class="list">${row('sessions', 'Sessions', `${libList().length} on this device. Open one or start a new session`)}${row('slidenotes', 'Slide notes and contents', 'Title, notes, duplicate or delete; every slide in order')}${row('session', 'Session details', 'Title, duration and coaching notes')}${row('dupsession', 'Duplicate this session', 'Keep a copy to try a variation', menuNote.dup)}</div>
     <div class="list">${row('selall', 'Select everything on this slide', 'Then move, link, align or lock it all at once')}${ns ? row('locksetup', 'Lock set-up', `${setupWords(setupIds(false))}: they stay put while you move players`) : ''}${nl ? row('unlockall', `Unlock all (${nl})`, 'Every locked item can be selected and moved again') : ''}${row('playback', 'Playback', pb)}</div>
-    <div class="list">${row('addmedia', 'Add video or picture', 'Draw on a clip or a screenshot with the board tools')}${row('formation', 'Formations', 'Line-ups, block height and width')}${row('teams', 'Teams', 'Colours, crests and flags')}${row('pitch', 'Pitch and view', 'Stadium, floor, guides, labels')}${row('branding', 'Branding', 'Your board name, logo and colours')}</div>
+    <div class="list">${row('vstudio', 'Video analysis', 'Break down match footage: graphics on the grass, tracking, coding and export')}${row('addmedia', 'Add video or picture', 'Draw on a clip or a screenshot with the board tools')}${row('formation', 'Formations', 'Line-ups, block height and width')}${row('teams', 'Teams', 'Colours, crests and flags')}${row('pitch', 'Pitch and view', 'Stadium, floor, guides, labels')}${row('branding', 'Branding', 'Your board name, logo and colours')}</div>
     <div class="list">${row('export', 'Export slides', 'Images of the slides you pick, or a video')}${row('exportjson', 'Share board file', 'A file another coach can open here', menuNote.exportjson)}${row('import', 'Import boards', 'Board files or game-model packs from this device')}${row('help', 'Gestures and shortcuts', '')}</div><p class="note ver">3-2-5 version ${APPVER}</p>`]; },
   sessions: () => {
     const lib = libList();
@@ -4355,6 +4357,7 @@ $('#sheetBody').addEventListener('click', e => {
     case 'notespanel': doc.notesPanel = doc.notesPanel === false; persist(); renderSheet(); renderNotes(); break;
     case 'slidenotes': openSheet('slide'); break;
     case 'addmedia': relinkId = null; $('#mediaIn').click(); break;
+    case 'vstudio': persist(); location.href = 'video.html'; break;
     case 'addsame': closeSheet(); addStep(); break;
     case 'addpause': { const md = stageMedia(); closeSheet(); if (md) insertStep({ items: [], media: { id: md.id, t: r3(offTime() ? vctl.scrub : md.t) } }, doc.cur + 1, offTime() ? 'Pause point added. Draw on it with any tool.' : 'Play or scrub to the next moment, then draw on it.'); break; }
     case 'addboard': { const np = nearPitch(doc.cur); closeSheet(); insertStep({ items: np >= 0 ? clone(doc.steps[np].items) : [] }, doc.cur + 1, 'Tactic board slide added.'); break; }
@@ -4973,6 +4976,23 @@ window.addEventListener('keydown', e => {
 lastSnap = snap();
 document.title = brand.name;
 $('#btnSessions').innerHTML = icon('sessions'); $('#btnSessions').onclick = () => openSheet('sessions');
+$('#btnVideo').addEventListener('click', () => { try { persist(); } catch (e) {} });
+/* frames sent from Video analysis arrive as picture slides */
+let inboxBusy = false;
+async function takeInbox() {
+  if (inboxBusy) return; let inbox = [];
+  try { inbox = JSON.parse(localStorage.getItem('hs.inbox') || '[]'); } catch (e) {}
+  if (!Array.isArray(inbox) || !inbox.length) return;
+  inboxBusy = true; localStorage.removeItem('hs.inbox');
+  try {
+    const files = [];
+    for (const e of inbox) { try { const b = await mdb.get(e.id); if (b) { files.push(new File([b], String(e.name || 'Video frame').slice(0, 100), { type: b.type || 'image/png' })); mdb.del(e.id).catch(() => {}); } } catch (err) {} }
+    if (files.length) await addMediaFiles(files);
+  } finally { inboxBusy = false; }
+}
+setTimeout(takeInbox, 700);
+addEventListener('storage', e => { if (e.key === 'hs.inbox') takeInbox(); });
+document.addEventListener('visibilitychange', () => { if (!document.hidden) takeInbox(); });
 $('#zoombar [data-z="out"]').innerHTML = icon('zout'); $('#zoombar [data-z="in"]').innerHTML = icon('zin');
 $('#zoombar').addEventListener('click', e => { const b = e.target.closest('[data-z]'); if (!b) return; if (b.dataset.z === 'fit') resetView(); else zoomBy(b.dataset.z === 'in' ? 1.25 : .8); });
 itemSvg.addEventListener('wheel', e => {
