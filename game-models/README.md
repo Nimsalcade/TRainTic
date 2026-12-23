@@ -80,3 +80,12 @@ Import it with **Board menu → Import boards**. It opens in tap mode: each tap 
 | 12 Full-team training | F1 shadow play · F2 phase of play · F3 counter-press game · F4 the field test · F5 the week · F6 player card |
 
 The opponent reacts on every slide. Numbers are quoted as the notes give them; anything marked "our working version" or "our reading", the goalkeeper's role and all training sessions were added for this model. The board opens in landscape and tap mode. Import it with **Board menu → Import boards**.
+
+## Game model · Outside In
+
+`outside-in-game-model.json` holds two boards built from the document *Outside In: the complete game model*: reach the middle of their goal by going around the outside. Open it in one tap with **`/?model=outside-in`**, or import it with **Board menu → Import boards**.
+
+- **Outside In · Game model** (195 slides): 01 The idea · 02 Shape and players, with every distance drawn to scale · 03 With the ball, including the three routes on both sides · 04 When we lose the ball · 05 Without the ball · 06 When we win the ball · 07 Set pieces · 08 Player by player · 09 Match plans and answers · 10 The six exercises and the week · 11 Match-day card · 12 Data or decision.
+- **Outside In · Team talk** (55 slides): the short version for the players.
+
+Blue players attack or act, navy players guard, and the red opponent is the one we read. Title, table and number slides are pictures; everything on the pitch can be edited. Numbers are quoted as the document gives them. Opponent movements, the players who stand where in defending corners, and the seventh player in "Drive or pass" were added for this model.
