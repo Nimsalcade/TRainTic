@@ -1,6 +1,7 @@
 <!DOCTYPE html>
 <html lang="en">
 <head>
+<script>try{var u=JSON.parse(localStorage.getItem('hs.ui')||'{}').theme;if(u==='dark'||u==='light')document.documentElement.dataset.theme=u}catch(e){}</script>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>3-2-5</title>
@@ -77,7 +78,20 @@ html,body{position:fixed;inset:0;width:100%;overflow:hidden}
 body{height:100%;margin:0;background:var(--background);color:var(--foreground);font:400 var(--text-sm)/var(--leading-body) var(--font-body);letter-spacing:var(--tracking-body);overflow:hidden;
   overscroll-behavior:none;-webkit-user-select:none;user-select:none;-webkit-tap-highlight-color:transparent;-webkit-text-size-adjust:100%;-webkit-font-smoothing:antialiased;-moz-osx-font-smoothing:grayscale}
 input,textarea{-webkit-user-select:text;user-select:text}
-#btnVideo{color:inherit;text-decoration:none}
+#btnVideo,#btnTeam{color:inherit;text-decoration:none}
+#btnTeam.done{width:auto;display:inline-flex;align-items:center;gap:6px;padding:0 16px 0 12px;border-radius:var(--radius-pill);background:var(--accent);color:var(--accent-foreground);font-weight:600;font-size:14px;text-decoration:none;flex:none}
+@media (max-width:560px),(orientation:landscape) and (max-height:560px){#btnVideo{display:none}}
+@media (orientation:landscape) and (max-height:560px){#btnTeam.done{padding:0 12px}#btnTeam.done span{display:none}}
+/* squad beside the pitch on wide screens; in a sheet on small ones */
+#sqd{position:absolute;left:var(--sal);width:272px;z-index:4;display:none;flex-direction:column;background:var(--surface);border-right:1px solid var(--border-subtle)}
+#app.sqon #sqd{display:flex}#app.sqon #stage{margin-left:272px}
+#sqd .sqh{display:flex;align-items:center;gap:var(--space-2);padding:var(--space-2) var(--space-2) var(--space-2) var(--space-4)}#sqd .sqh b{flex:1;font-family:var(--font-display);font-size:17px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#sqd .sqb{flex:1;overflow-y:auto;padding:0 var(--space-3) var(--space-4)}
+.sqg{font-size:13px;font-weight:600;color:var(--text-secondary);margin:14px 4px 6px}
+.sqp{display:flex;width:100%;align-items:center;gap:10px;min-height:44px;padding:4px 10px;margin-bottom:4px;border:1px solid var(--border);border-radius:12px;background:var(--surface-raised);color:var(--foreground);font:inherit;font-size:14px;text-align:left;cursor:pointer;touch-action:pan-y}
+.sqp i{font-style:normal;width:24px;text-align:center;font-weight:600;color:var(--text-muted);font-variant-numeric:tabular-nums}.sqp span{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:500}.sqp em{font-style:normal;font-size:12px;font-weight:600;color:var(--text-muted)}
+.sqp[aria-pressed=true]{opacity:.5}.sqp .out{color:var(--danger)}
+#sqdrag{position:fixed;z-index:60;pointer-events:none;transform:translate(-50%,-50%);padding:7px 12px;border-radius:999px;background:var(--accent);color:var(--accent-foreground);font-weight:600;font-size:13px}
 button{font:inherit;letter-spacing:inherit;color:inherit;cursor:pointer;touch-action:manipulation}
 :focus-visible{outline:var(--focus-outline);outline-offset:var(--focus-outline-offset)}
 .ic{width:24px;height:24px;flex:none;display:block}
@@ -658,6 +672,7 @@ textarea.json{width:100%;height:160px;font:400 var(--text-base)/1.45 var(--font-
     <button class="brand" id="btnSession">
       <span class="ttl"><b id="ttlMain">Untitled board</b><small id="ttlSub"></small></span><span class="vh">, edit session details</span>
     </button>
+    <a class="ib" id="btnTeam" href="team.html" aria-label="Team manager" title="Team manager: squad, planner, matches and library"></a>
     <button class="ib" id="btnSessions" aria-label="Sessions" title="Sessions"></button>
     <a class="ib" id="btnVideo" href="video.html" aria-label="Video analysis" title="Video analysis: break down match footage"></a>
     <button class="ib wd" id="btnUndo" aria-label="Undo" title="Undo"></button>
@@ -694,6 +709,7 @@ textarea.json{width:100%;height:160px;font:400 var(--text-base)/1.45 var(--font-
     <div id="steps"></div>
     <div id="opts"></div>
   </section>
+  <aside id="sqd" aria-label="Squad"></aside>
   <div id="dock" role="radiogroup" aria-label="Tools" data-roving="select"></div>
 </div>
 <div id="scrim" hidden></div>
@@ -795,6 +811,7 @@ function cname(c) {
 
 /* ---------- icons ---------- */
 const ICON = {
+  club: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3 19c.6-3.3 3-5 6-5s5.4 1.7 6 5"/><path d="M15.5 5.7a3 3 0 0 1 0 5.7M17.5 14.3c1.9.7 3.1 2.3 3.5 4.7"/>',
   vstudio: '<rect x="2.5" y="5" width="14" height="14" rx="2.5"/><path d="m16.5 10 5-3v10l-5-3"/><ellipse cx="9.5" cy="15" rx="4" ry="1.5"/><path d="M9.5 13.5V9"/>',
   move: '<path d="M12 3v18M3 12h18"/><path d="m9 6 3-3 3 3M9 18l3 3 3-3M6 9l-3 3 3 3M18 9l3 3-3 3"/>',
   player: '<circle cx="12" cy="8" r="3.6"/><path d="M5 20.5c.8-3.7 3.6-5.6 7-5.6s6.2 1.9 7 5.6"/>',
@@ -938,6 +955,7 @@ function sanitizeItem(i) {
   if (KITS.includes(i.kind)) o.kind = i.kind;
   o.color = okColor(i.color);
   if (i.hl) o.hl = true;
+  if (o.type === 'player' && typeof i.pid === 'string' && /^[\w-]{1,40}$/.test(i.pid)) o.pid = i.pid; // the squad player this token stands for
   if (i.spot && o.type === 'player') o.spot = true;
   if (i.hatch) o.hatch = true;
   if (i.lk) o.lk = true;
@@ -3266,7 +3284,7 @@ document.addEventListener('input', e => {
 // Each tool's options fit one row on a phone: its types (icon-only on an upright phone, with the chosen one named),
 // then one Colour chip that opens the shared colour popover. Kit opens a 4-column grid. Move has no row: its actions
 // are in the board menu, so the pitch gets the height (in the sideways rail they stay, as there is room).
-const APPVER = '28.1';
+const APPVER = '29.0';
 const SHORT = { a: 'A', b: 'B', gkA: 'GK A', gkB: 'GK B', shadow: 'Shadow' };
 function updateOpts() {
   const t = T(), el = $('#opts');
@@ -3288,7 +3306,7 @@ function updateOpts() {
       break;
     case 'player':
       h = set('Side', TEAMKEYS.map(([k, l]) => { const im = teamImgKey({ team: k }); return chip('player', k, l, null, im ? `<i class="dot img" style="--c:${teamColor(k)};background-image:url('${doc.teamImg[im].src}')"></i>` : `<i class="dot" style="--c:${teamColor(k)}"></i>`); }).join(''))
-        + sep + `<button class="chip ico" data-open="formation" aria-label="Set formation" title="Set formation">${icon('formation')}<span class="lb">Formation</span></button>`; break;
+        + sep + `<button class="chip ico" data-open="formation" aria-label="Set formation" title="Set formation">${icon('formation')}<span class="lb">Formation</span></button><button class="chip ico" data-squad="1" aria-pressed="${$('#app').classList.contains('sqon')}" aria-label="Your squad" title="Your squad">${icon('club')}<span class="lb">Squad</span></button>`; break;
     case 'arrow': h = set('Arrow type', ARROWS.map(([k, l]) => chip('arrow', k, l, k, '', ' io')).join('')) + sep + colourChip('arrow', 'Arrow colour'); break;
     case 'shape':
       if (polyDraft) { h = `<button class="chip act" data-poly="done">${icon('check')}<span class="lb">Finish shape</span></button><button class="chip" data-poly="cancel">${icon('close')}<span class="lb">Cancel</span></button>`; break; }
@@ -3311,6 +3329,7 @@ $('#opts').addEventListener('click', e => {
   else if (b.dataset.popk) openPop('kit', b);
   else if (b.dataset.toggle === 'hatch') { hatch = !hatch; updateOpts(); }
   else if (b.dataset.open) openSheet(b.dataset.open);
+  else if (b.dataset.squad) toggleSquad();
   else if (b.dataset.squeeze) squeezeIntoView();
   else if (b.dataset.selall) selectAll();
   else if (b.dataset.locksetup) lockSetup();
@@ -4060,10 +4079,11 @@ function miniForm(key) {
   return `<svg viewBox="0 0 64 44" aria-hidden="true"><rect class="pf" x="1" y="1" width="62" height="42" rx="3"/><path d="M61 1v42" stroke="var(--border)"/>${pts}</svg>`;
 }
 const SHEETS = {
+  squad: () => [squadInfo().club || 'Squad', squadHTML()],
   menu: () => { const nl = lockedIds().length, ns = setupIds(false).length, pb = `${doc.playMode === 'tap' ? 'Tap for each slide' : 'Play through'}, ${doc.speed}×${doc.loop ? ', loop' : ''}`; return ['Board', `
     <div class="list">${row('sessions', 'Sessions', `${libList().length} on this device. Open one or start a new session`)}${row('slidenotes', 'Slide notes and contents', 'Title, notes, duplicate or delete; every slide in order')}${row('session', 'Session details', 'Title, duration and coaching notes')}${row('dupsession', 'Duplicate this session', 'Keep a copy to try a variation', menuNote.dup)}</div>
     <div class="list">${row('selall', 'Select everything on this slide', 'Then move, link, align or lock it all at once')}${ns ? row('locksetup', 'Lock set-up', `${setupWords(setupIds(false))}: they stay put while you move players`) : ''}${nl ? row('unlockall', `Unlock all (${nl})`, 'Every locked item can be selected and moved again') : ''}${row('playback', 'Playback', pb)}</div>
-    <div class="list">${row('vstudio', 'Video analysis', 'Break down match footage: graphics on the grass, tracking, coding and export')}${row('addmedia', 'Add video or picture', 'Draw on a clip or a screenshot with the board tools')}${row('formation', 'Formations', 'Line-ups, block height and width')}${row('teams', 'Teams', 'Colours, crests and flags')}${row('pitch', 'Pitch and view', 'Stadium, floor, guides, labels')}${row('branding', 'Branding', 'Your board name, logo and colours')}</div>
+    <div class="list">${row('club', 'Team manager', 'Squad, planner, match reports and practice library')}${row('vstudio', 'Video analysis', 'Break down match footage: graphics on the grass, tracking, coding and export')}${row('addmedia', 'Add video or picture', 'Draw on a clip or a screenshot with the board tools')}${row('formation', 'Formations', 'Line-ups, block height and width')}${row('teams', 'Teams', 'Colours, crests and flags')}${row('pitch', 'Pitch and view', 'Stadium, floor, guides, labels')}${row('branding', 'Branding', 'Your board name, logo and colours')}</div>
     <div class="list">${row('export', 'Export slides', 'Images of the slides you pick, or a video')}${row('exportjson', 'Share board file', 'A file another coach can open here', menuNote.exportjson)}${row('import', 'Import boards', 'Board files or game-model packs from this device')}${row('help', 'Gestures and shortcuts', '')}</div><p class="note ver">3-2-5 version ${APPVER}</p>`]; },
   sessions: () => {
     const lib = libList();
@@ -4358,6 +4378,7 @@ $('#sheetBody').addEventListener('click', e => {
     case 'notespanel': doc.notesPanel = doc.notesPanel === false; persist(); renderSheet(); renderNotes(); break;
     case 'slidenotes': openSheet('slide'); break;
     case 'addmedia': relinkId = null; $('#mediaIn').click(); break;
+    case 'club': flushSave(); location.href = 'team.html'; break;
     case 'vstudio': persist(); location.href = 'video.html'; break;
     case 'addsame': closeSheet(); addStep(); break;
     case 'addpause': { const md = stageMedia(); closeSheet(); if (md) insertStep({ items: [], media: { id: md.id, t: r3(offTime() ? vctl.scrub : md.t) } }, doc.cur + 1, offTime() ? 'Pause point added. Draw on it with any tool.' : 'Play or scrub to the next moment, then draw on it.'); break; }
@@ -4977,6 +4998,65 @@ window.addEventListener('keydown', e => {
 lastSnap = snap();
 document.title = brand.name;
 $('#btnSessions').innerHTML = icon('sessions'); $('#btnSessions').onclick = () => openSheet('sessions');
+/* ---------- squad: players from the team manager, by name ---------- */
+const squadInfo = () => { const q = store.get('hs.squad'); return q && Array.isArray(q.players) ? q : { players: [], xi: [] }; };
+const wideMQ = matchMedia('(min-width:1000px) and (min-height:561px)');
+const shortName = n => { const w = String(n || '').trim().split(/\s+/), t = w.length > 1 ? `${w[0][0]}. ${w.slice(1).join(' ')}` : w[0] || ''; return t.length > 18 ? t.slice(0, 17) + '…' : t; };
+const teamsOfUs = i => i.type === 'player' && (i.team === 'a' || i.team === 'gkA');
+const clubRec = () => new Promise(ok => { try { const r = indexedDB.open('v325-club', 1); r.onupgradeneeded = () => r.result.createObjectStore('kv'); r.onerror = () => ok(null); r.onsuccess = () => { const d = r.result; try { const q = d.transaction('kv').objectStore('kv').get('club'); q.onsuccess = () => { ok(q.result || null); d.close(); }; q.onerror = () => { ok(null); d.close(); }; } catch (e) { ok(null); d.close(); } }; } catch (e) { ok(null); } });
+function squadHTML() {
+  const q = squadInfo(); if (!q.players.length) return `<p class="note">Add your players in the team manager, then place them here by name.</p><a class="btn" style="display:flex;text-decoration:none" href="team.html#/team">Open the team manager</a>`;
+  const on = new Set(items().filter(i => i.pid).map(i => i.pid)), xi = Array.isArray(q.xi) ? q.xi : [], G = { first: 'First team', sub: 'Substitutes', res: 'Reserves' };
+  return `<button class="btn" data-sqxi="1" style="width:100%">Place the team</button>` + Object.keys(G).map(g => { const l = q.players.filter(p => p.sec === g).sort((a, b) => (xi.indexOf(a.id) < 0) - (xi.indexOf(b.id) < 0) || xi.indexOf(a.id) - xi.indexOf(b.id)); return l.length ? `<p class="sqg">${G[g]}</p>` + l.map(p => `<button class="sqp" data-sqp="${esc(p.id)}" aria-pressed="${on.has(p.id)}" title="${on.has(p.id) ? 'On this slide. Click to select' : 'Click to add, or drag onto the pitch'}"><i>${esc(String(p.num ?? ''))}</i><span>${esc(p.name)}</span>${p.st && p.st !== 'fit' && p.st !== 'doubt' ? '<em class="out">Out</em>' : ''}<em>${esc(p.pos)}</em></button>`).join('') : ''; }).join('');
+}
+let sqKey = '';
+function drawSquad(force) {
+  const el = $('#sqd'); if (!$('#app').classList.contains('sqon')) return; if (!wideMQ.matches) { toggleSquad(false); return; }
+  el.style.top = stage.offsetTop + 'px'; el.style.height = stage.offsetHeight + 'px'; const h = squadHTML(); if (h === sqKey && !force) return; sqKey = h; const b = el.querySelector('.sqb'), y = b ? b.scrollTop : 0;
+  el.innerHTML = `<div class="sqh"><b>${esc(squadInfo().club || 'Squad')}</b><button class="ib" data-sqx="1" aria-label="Close squad">${icon('close')}</button></div><div class="sqb">${h}</div>`; el.querySelector('.sqb').scrollTop = y;
+}
+function toggleSquad(v) { const a = $('#app'); if (!wideMQ.matches && v !== false) { a.classList.remove('sqon'); openSheet('squad'); return; } a.classList.toggle('sqon', v); sqKey = ''; drawSquad(true); updateOpts(); }
+const SPOTS = { GK: [5, 34], RB: [28, 58], RWB: [35, 62], CB: [21, 34], LB: [28, 10], LWB: [35, 6], DM: [33, 34], CM: [41, 40], RM: [40, 58], LM: [40, 10], AM: [46, 34], RW: [49, 58], LW: [49, 10], ST: [54, 34] };
+async function addSquad(id, at) {
+  const p = squadInfo().players.find(x => x.id === id); if (!p) return; const cur = items().find(i => i.pid === id);
+  if (cur) { if (at) { cur.x = f(at.x); cur.y = f(at.y); commit(); } sel = cur.id; barFor = null; setTool('move'); renderAll(); drawSquad(); return; }
+  if (!at) { const [x, y] = SPOTS[p.pos] || [40, 34]; let k = 0; at = { x, y }; while (k < 24 && items().some(i => i.type === 'player' && Math.hypot(i.x - at.x, i.y - at.y) < 5)) { k++; const r = 5.5 + Math.floor(k / 8) * 5, a = k * Math.PI / 4; at = { x: clamp(x + Math.cos(a) * r, 2, W - 2), y: clamp(y + Math.sin(a) * r, 2, H - 2) }; } }
+  const it = { id: uid(), type: 'player', team: p.pos === 'GK' ? 'gkA' : 'a', x: f(clamp(at.x, 1, W - 1)), y: f(clamp(at.y, 1, H - 1)), label: items().some(i => i.type === 'player' && !i.label) && doc.labels === 'label' ? '' : p.pos, num: p.num == null ? undefined : p.num, name: shortName(p.name), pid: id };
+  items().push(it); sel = it.id; commit(); renderAll(); buzz(); drawSquad();
+  if (p.ph) { const c = await clubRec(), q = c && (c.players || []).find(x => x.id === id); if (q && q.photo && getItem(it.id)) { (doc.photos = doc.photos || {})[it.id] = q.photo; persist(); renderAll(); } }
+}
+/* the picked team in its formation; for a match, the opponents too */
+async function placeTeam(mid) {
+  const c = await clubRec(), m = mid && c && (c.matches || []).find(x => x.id === mid), src = m || c || {}, q = squadInfo(), xi = src.xi || q.xi || [], form = FORMS[src.form] ? src.form : FORMS[q.form] ? q.form : '4-3-3', all = (c && c.players) || q.players, by = new Map(all.map(p => [p.id, p]));
+  if (!xi.some(x => by.has(x))) { toast('No team is picked yet. Choose one in the team manager.'); return false; }
+  const old = new Map(items().filter(i => teamsOfUs(i) && i.pid).map(i => [i.pid, i.id])), keep = new Set();
+  doc.form.a = { key: form, h: 0, w: 1 }; const col = (c && c.color) || q.color; if (okColor(col)) doc.teams.a = col;
+  const put = makeTeam('a', form, 0, 1).map((t, i) => { const p = by.get(xi[i]); if (!p) return null; if (old.has(p.id)) t.id = old.get(p.id); keep.add(t.id); Object.assign(t, { num: p.num == null ? undefined : p.num, name: shortName(p.name), pid: p.id }); if (p.photo) (doc.photos = doc.photos || {})[t.id] = p.photo; return t; }).filter(Boolean);
+  for (const i of items().filter(teamsOfUs)) if (keep.has(i.id)) items().splice(items().indexOf(i), 1); else removeRaw(i.id);
+  items().push(...put);
+  if (m) { const of = FORMS[m.oform] ? m.oform : '4-4-2'; if (okColor(m.ocol)) doc.teams.b = m.ocol; doc.form.b = { key: of, h: 0, w: 1 }; for (const i of items().filter(i => i.type === 'player' && (i.team === 'b' || i.team === 'gkB'))) removeRaw(i.id); items().push(...makeTeam('b', of, 0, 1).map((t, i) => { const o = (m.opl || [])[i] || {}; if (o.num != null) t.num = o.num; if (o.name) t.name = shortName(o.name); return t; })); }
+  commit(); renderAll(); drawSquad(); return true;
+}
+function squadClick(e) { const b = e.target.closest('[data-sqp],[data-sqxi],[data-sqx]'); if (!b) return; if (b.dataset.sqx) return toggleSquad(false); if (b.dataset.sqxi) { if (sheetKind) closeSheet(); placeTeam(doc.match).then(ok => ok && toast('Team placed', { label: 'Undo', fn: undo })); return; } if (Date.now() - sqDragged < 300) return; const s = sheetKind === 'squad'; addSquad(b.dataset.sqp).then(() => { if (s && sheetKind === 'squad') renderSheet(); }); }
+$('#sqd').addEventListener('click', squadClick); $('#sheetBody').addEventListener('click', e => { if (sheetKind === 'squad') squadClick(e); });
+let sqDrag = null, sqDragged = 0;
+$('#sqd').addEventListener('pointerdown', e => { const b = e.target.closest('[data-sqp]'); if (b && e.button === 0 && e.pointerType !== 'touch') sqDrag = { id: b.dataset.sqp, n: b.querySelector('span').textContent, x: e.clientX, y: e.clientY }; });
+addEventListener('pointermove', e => { if (!sqDrag) return; if (!sqDrag.g) { if (Math.hypot(e.clientX - sqDrag.x, e.clientY - sqDrag.y) < 6) return; sqDrag.g = document.createElement('div'); sqDrag.g.id = 'sqdrag'; sqDrag.g.textContent = sqDrag.n; document.body.append(sqDrag.g); } sqDrag.g.style.left = e.clientX + 'px'; sqDrag.g.style.top = e.clientY + 'px'; });
+const sqEnd = e => { const d = sqDrag; sqDrag = null; if (!d || !d.g) return; d.g.remove(); sqDragged = Date.now(); const r = stage.getBoundingClientRect(); if (e.type === 'pointerup' && e.clientX > r.left && e.clientX < r.right && e.clientY > r.top && e.clientY < r.bottom && !stageIsMedia()) addSquad(d.id, toPitch(e)); };
+addEventListener('pointerup', sqEnd); addEventListener('pointercancel', sqEnd);
+new ResizeObserver(() => drawSquad(true)).observe(stage); setInterval(() => { if (!document.hidden) drawSquad(); }, 800);
+/* links from the team manager: ?board=ID opens a board, ?squad=xi or ?squad=MATCH opens the team on one */
+let fromPr = false;
+async function openFromTeam() {
+  const q = new URLSearchParams(location.search), b = q.get('board'), sq = q.get('squad'), fr = q.get('from'); if (fr && /^(practice|match)\/[\w-]{1,40}$/.test(fr)) { $('#btnTeam').href = 'team.html#/' + fr; fromPr = true; $('#btnTeam').classList.add('done'); $('#btnTeam').innerHTML = icon('check') + '<span>Done</span>'; $('#btnTeam').title = 'Done: back to the practice'; $('#btnTeam').setAttribute('aria-label', 'Done, back to the practice'); }
+  if (!b && !sq) return; if (b && !fr) history.replaceState(null, '', location.pathname); else if (sq) history.replaceState(null, '', location.pathname);
+  const open = id => { if (doc.id === id) return true; const e = (store.get('hs.lib') || []).find(x => x && x.id === id); if (e && e.doc) switchDoc(normalizeDoc(e.doc), ''); return !!(e && e.doc); };
+  if (b) { if (!open(b)) toast('That board is no longer on this device.'); return; }
+  const mid = sq === 'xi' ? '' : /^[\w-]{1,40}$/.test(sq) ? sq : '', id = ('sq-' + (mid || 'xi')).slice(0, 24);
+  if (open(id)) { if (wideMQ.matches) toggleSquad(true); toast('Opened your board for this team', { label: 'Update line-up', fn: () => placeTeam(mid) }); return; }
+  const c = await clubRec(), m = mid && c && (c.matches || []).find(x => x.id === mid), d = blankDoc(); d.id = id; if (mid) d.match = mid; d.labels = 'num'; d.meta.title = m ? `${m.home === false ? 'at' : 'v'} ${m.opp || 'opponent'}` : 'Team line-up'; if (m && m.plan) d.meta.notes = m.plan; switchDoc(normalizeDoc(d), ''); if (await placeTeam(mid)) { hist = []; quietSnap(); updateTop(); } if (wideMQ.matches) toggleSquad(true);
+}
+openFromTeam(); if (!fromPr) $('#btnTeam').innerHTML = icon('club'); $('#btnTeam').addEventListener('click', () => { try { flushSave(); } catch (e) {} });
 $('#btnVideo').addEventListener('click', () => { try { persist(); } catch (e) {} });
 /* frames sent from Video analysis arrive as picture slides */
 let inboxBusy = false;
